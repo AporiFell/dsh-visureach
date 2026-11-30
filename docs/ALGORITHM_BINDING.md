@@ -10,4 +10,18 @@ B0 冻结了 5 FPS、30 秒窗口、D1–D6 全开和不限制目录帧数的模
 
 阶段十一的 [AMR 研究入口](../research/amr/README.md) 使用同一 0.6.0 核心计算后端及证据引用机制。空间与时间细化保存实际范围和计算引用，观察原图与派生裁切保持显式请求。AMR 研究入口没有导入正在开发的 EvidenWeft 配对提名。
 
+阶段十一联合研究绑定以下已核验版本。
+
+| 研究产物 | 固定标识 |
+| --- | --- |
+| EvidenWeft 证据端点及空间域实验 | 提交 `cf8643b4b22907f4cd4ec5d6c82abd48bbb0c7b4` |
+| 配对提名测量入口 | Git blob `8211a172ae0ad680eda4ee107659c31d4bff831a` |
+| 端点评测及合并目录运行入口 | Git blob `5eb1f4693d95c9b1b4c3b4a265345184910725da` |
+| 不规则空间域评测入口 | Git blob `b60ef163d4bbf662e3a76ba46b5084b484703e66` |
+| VisuReach 计算与交付分离研究实现 | 提交 `887a8f5bf6075485906c97641f801f3ea83aa98a`，缓存契约 `visureach-amr-computation-v3` |
+
+EvidenWeft 配对研究臂只在专用评测入口生成研究目录。AMR 调用的仍是冻结发布插件的比较、原图及证据账本。评测回源与产品默认算法都可以按冻结绑定复现。
+
+[阶段十一证据回归报告](https://github.com/AporiFell/EvidenWeft/blob/cf8643b4b22907f4cd4ec5d6c82abd48bbb0c7b4/research/stage11/REPORT.md)
+
 [EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)
