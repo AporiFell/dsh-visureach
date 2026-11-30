@@ -1,10 +1,10 @@
 # VisuReach for DeepSeek Harness
 
-[![Stable 0.6.0](https://img.shields.io/badge/stable-v0.6.0-2b7a4b)](https://github.com/duahciM/dsh-visureach/releases/tag/v0.6.0)
-[![Research Stage 8](https://img.shields.io/badge/research-stage%208-5865F2)](https://github.com/duahciM/dsh-visureach/releases/tag/modules-stage8)
+[![Stable 0.6.0](https://img.shields.io/badge/stable-v0.6.0-2b7a4b)](https://github.com/AporiFell/dsh-visureach/releases/tag/v0.6.0)
+[![Research Stage 8](https://img.shields.io/badge/research-stage%208-5865F2)](https://github.com/AporiFell/dsh-visureach/releases/tag/modules-stage8)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-VisuReach 是 DeepSeek Harness（DSH）的离线视频观察插件。它让图像模型先定位值得关注的片段，再按需读取原图、比较局部证据并核验观察结论。适合查找短事件、比较前后状态和记录可复查的视觉依据。主分支存放 **0.6.0** 稳定插件。阶段八源码和 AMR 研究配置见预发布与 [Archive 的 DSH 插件专区](https://github.com/duahciM/EvidenWeft-Archive/tree/main/dsh-plugin)。
+VisuReach 是 DeepSeek Harness（DSH）的离线视频观察插件。它让图像模型先定位值得关注的片段，再按需读取原图、比较局部证据并核验观察结论。适合查找短事件、比较前后状态和记录可复查的视觉依据。主分支存放 **0.6.0** 稳定插件。阶段八源码和 AMR 研究配置见预发布与 [Archive 的 DSH 插件专区](https://github.com/AporiFell/EvidenWeft-Archive/tree/main/dsh-plugin)。
 
 ## 核心能力
 
@@ -28,7 +28,7 @@ ffmpeg -version
 ffprobe -version
 ~~~
 
-1. 从 [v0.6.0 Release](https://github.com/duahciM/dsh-visureach/releases/tag/v0.6.0) 下载 `local-dsh-video-observer-0.6.0.tgz` 并解压到新目录。压缩包里的 `package/` 即插件根目录。
+1. 从 [v0.6.0 Release](https://github.com/AporiFell/dsh-visureach/releases/tag/v0.6.0) 下载 `local-dsh-video-observer-0.6.0.tgz` 并解压到新目录。压缩包里的 `package/` 即插件根目录。
 2. 在 DSH 的 **Plugins → Add plugin** 中选该目录，或用宿主的 `plugin_manager` 执行 `install_bundle`。手动配置时使用插件目录的 `index.js` 和 [Cordis 配置模板](video_observer_offline060/cordis.patch.yml)。
 3. 若运行时没有自动找到依赖，在插件配置中填写 `pythonPath` 和 `ffmpegPath`，然后重新加载插件。
 
@@ -98,6 +98,6 @@ Node.js 负责工具接口、会话和证据收据，Python 与 FFmpeg 负责索
 
 ## 测试、引用与参考
 
-安装、原图交付、历史回归及研究复跑的检查方法见 [Archive 测试与复现](https://github.com/duahciM/EvidenWeft-Archive#测试与复现)。引用插件时注明所用 [Release](https://github.com/duahciM/dsh-visureach/releases) 及其证据归档，源码采用 [Apache 2.0](LICENSE)。
+安装、原图交付、历史回归及研究复跑的检查方法见 [Archive 测试与复现](https://github.com/AporiFell/EvidenWeft-Archive#测试与复现)。引用插件时注明所用 [Release](https://github.com/AporiFell/dsh-visureach/releases) 及其证据归档，源码采用 [Apache 2.0](LICENSE)。
 
-[架构和证据契约](video_observer_offline060/docs/DETAIL.md) · [算法仓库](https://github.com/duahciM/EvidenWeft) · [实验档案](https://github.com/duahciM/EvidenWeft-Archive)
+[架构和证据契约](video_observer_offline060/docs/DETAIL.md) · [算法仓库](https://github.com/AporiFell/EvidenWeft) · [实验档案](https://github.com/AporiFell/EvidenWeft-Archive)

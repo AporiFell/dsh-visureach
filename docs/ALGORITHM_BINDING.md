@@ -6,4 +6,6 @@ B0 冻结了 5 FPS、30 秒窗口、D1–D6 全开和不限制目录帧数的模
 
 升级时先核验算法提交、依赖树、B0 全量结果、原图版本和真实交付，再更新对应绑定。宿主实际收到附件和算法库存记录分别验收。
 
-[EvidenWeft B0 配置](https://github.com/duahciM/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/duahciM/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)
+仓库现归属 `AporiFell`。已签名 B0 中的旧 GitHub 所有者字段是冻结时的来源记录。绑定仍按 Git 提交、树和内容签名核验。
+
+[EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)
