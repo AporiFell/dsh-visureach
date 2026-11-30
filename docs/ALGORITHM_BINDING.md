@@ -8,4 +8,6 @@ B0 冻结了 5 FPS、30 秒窗口、D1–D6 全开和不限制目录帧数的模
 
 仓库现归属 `AporiFell`。已签名 B0 中的旧 GitHub 所有者字段是冻结时的来源记录。绑定仍按 Git 提交、树和内容签名核验。
 
+阶段十一的 [AMR 研究入口](../research/amr/README.md) 使用同一 0.6.0 核心计算后端及证据引用机制。空间与时间细化保存实际范围和计算引用，观察原图与派生裁切保持显式请求。AMR 研究入口没有导入正在开发的 EvidenWeft 配对提名。
+
 [EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)

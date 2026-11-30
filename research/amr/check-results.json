@@ -1,0 +1,30 @@
+{
+  "source_sha256": "181325c6f838bd6dbf02b49f9ba18d8b1f5cd56683f9b2d6156da54e095360b9",
+  "time_base": "1/15360",
+  "pts": [
+    1024,
+    2560,
+    4096,
+    6144
+  ],
+  "nesting": true,
+  "repeated_and_restored_cache": true,
+  "scope_isolated": true,
+  "geometry_reference_reopened": true,
+  "original_refs": [
+    "sha256:99cf5daff1ff7bc2bb62710dfe3ea682fcb8b3926b26567348cb0b6fba0edc37",
+    "sha256:87ea6842ddfb0f8b53b852d012ca938f3ce1fb334993075c2a2a23abd0c1d5fa"
+  ],
+  "scope_on_temporal_child": [
+    0,
+    0,
+    160,
+    120
+  ],
+  "explicit_observation_images": 2,
+  "amr_observation_images": 0,
+  "no_external_model_calls": true,
+  "host_call_count": 16,
+  "published_runtime_commit": "2f17ed1264834245d5c634ecf30baaf47f4996d4",
+  "inner_runtime_git_tree": "042988e533dbb4a3c4afd947ab16d9fc857bc922"
+}
