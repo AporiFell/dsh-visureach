@@ -24,10 +24,10 @@ export function apply(ctx,config={}) {
   const arm=config.arm??'A2', hierarchical=arm==='A2'
   const policy=config.automaticPolicy??'S0'
   if(!['A0','A1','A2'].includes(arm)||!['S0','S1'].includes(policy)) throw new Error('Use A0/A1/A2 and S0 or S1.')
-  if(arm!=='A0'&&(!config.planPath||!config.authorizedSource)) throw new Error('Study modes A1/A2 need a source and prepared plan. See TOOLS.md.')
+  if(arm!=='A0'&&(!config.planPath||!config.authorizedSource)) throw new Error('Study modes A1/A2 need a source and prepared plan. See research/amr/README.md.')
   const plan=config.planPath?JSON.parse(readFileSync(config.planPath,'utf8')):null
-  const journal=hierarchical&&config.cacheDir?treeJournal(join(config.cacheDir,'amr-computation-v2.sqlite')):null
-  const definition='visureach-amr-computation-v2'
+  const journal=hierarchical&&config.cacheDir?treeJournal(join(config.cacheDir,'amr-computation-v3.sqlite')):null
+  const definition='visureach-amr-computation-v3'
   const runtime=config.algorithmBinding??'visureach-v0.6.0-2f17ed1264834245d5c634ecf30baaf47f4996d4'
   const planHash=plan?hash([definition,runtime,createHash('sha256').update(readFileSync(config.planPath)).digest('hex')]):null
   const scopeKey=exec=>String(exec.agent.id)
@@ -160,7 +160,7 @@ export function apply(ctx,config={}) {
         probe=pts[0]??interior.reduce((best,row)=>Math.abs(row.seconds-(node.start+node.end)/2)<Math.abs(best.seconds-(node.start+node.end)/2)?row:best).pts
         pts=[lo,probe,hi]
       }
-      const roi=space?a.native_xywh:null
+      const roi=space?a.native_xywh:node.spatial_native??null
       const key=hash([definition,runtime,plan.sha256,plan.time_base,planHash,node.id,node.bounds_pts,node.spatial_native??null,a.mode,pts,roi])
       const sourceRoots=pts.map(p=>({
         pts:p,frame_id:[plan.sha256,clock.get(p).frame,p,plan.time_base].join(':'),type:'source_address'
@@ -168,7 +168,7 @@ export function apply(ctx,config={}) {
       const reply=(children,scopeCalculations,geometry,temporal,version,faults,cacheHit)=>{
         const data={node:node.id,mode:a.mode,pts,source_address_roots:sourceRoots,
           scoped_calculations:scopeCalculations,children:children.map(brief),version,faults,
-          internal_pixel_access_used:true,observation_images_delivered:0,
+          internal_pixel_access_used:scopeCalculations.length>0,observation_images_delivered:0,
           host_status:faults.length?'partial':'computed',cache_hit:cacheHit,geometry,temporal}
         return lossless({summary:data,images:[],
           envelope:'Computation and source addresses. To see an image, request the original; then request an optional observation crop.'})
@@ -196,11 +196,20 @@ export function apply(ctx,config={}) {
             return null
           }
         }
+        const localComparison=([reference,...samples])=>attempt('compare_object_views',{
+          mode:'direct',prototypes:[{pts:reference,native_xywh:roi}],
+          samples:samples.map(p=>({pts:p,native_xywh:roi}))},{pts:[reference,...samples],native_xywh:roi})
         let geometry,temporal
         if(space){
-          const r=await attempt('compare_object_views',{mode:'direct',prototypes:[{pts:pts[0],native_xywh:roi}],
-            samples:pts.slice(1).map(p=>({pts:p,native_xywh:roi}))},{pts,native_xywh:roi})
+          const r=await localComparison(pts)
           geometry={proof:r?.result_ref??null,state:r?.status==='completed'?'inspect_actual_heldout_scope':'unknown'}
+        }else if(roi){
+          const measurements=[]
+          for(const pair of [[lo,hi],[lo,probe],[probe,hi]]){
+            const r=await localComparison(pair)
+            measurements.push({pts:pair,ref:r?.result_ref??null,state:r?.status??'unknown'})
+          }
+          temporal={measurements,native_xywh:roi,path_increment_state:'No distance across ROI fits is assumed comparable.'}
         }else{
           const measurements=[]
           for(const [p,q] of [[lo,hi],[lo,probe],[probe,hi]]){
@@ -218,7 +227,7 @@ export function apply(ctx,config={}) {
         const batch=randomUUID().slice(0,8)
         const children=scopes.map((child,i)=>{
           const [start,end]=child.bounds
-          const direct=space||child.roi?[]:calculations.filter(({domain})=>domain.pts[0]===start&&domain.pts[1]===end)
+          const direct=space?[]:calculations.filter(({domain})=>domain.pts[0]===start&&domain.pts[1]===end)
           const known=pts.filter(p=>p>=start&&p<=end)
           const resolution=Math.max(0,...known.slice(1).map((p,i)=>clock.get(p).seconds-clock.get(known[i]).seconds))
           return {id:`${node.id}/${space?'R':'T'}${i+1}-${batch}`,parent_id:node.id,children:[],
@@ -230,7 +239,7 @@ export function apply(ctx,config={}) {
             unknown_interiors:known.slice(1).map((p,i)=>[known[i],p]).filter(([p,q])=>clock.get(q).frame-clock.get(p).frame>1),
             stops:Object.fromEntries(['gray','hsv','edge','clip'].map(ch=>[ch,{S0:'not_evaluated',S1:'not_evaluated',
               S0_scope:'session_child',S1_scope:'session_child'}])),resolution_max_s:resolution,
-            refinement_key:faults.length?null:key,refinement_record:{calculations,geometry,temporal,version:null}}
+            refinement_key:faults.length?null:key,refinement_record:{calculations,geometry,temporal,faults,version:null}}
         })
         const version=journal?.add(scopeKey(exec),plan.sha256,planHash,{parent:node.id,children,refs:referenceIds,scoped_calculations:calculations})??null
         for(const n of children){

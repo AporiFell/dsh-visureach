@@ -1,30 +1,223 @@
 {
-  "source_sha256": "181325c6f838bd6dbf02b49f9ba18d8b1f5cd56683f9b2d6156da54e095360b9",
-  "time_base": "1/15360",
-  "pts": [
-    1024,
-    2560,
-    4096,
-    6144
-  ],
-  "nesting": true,
-  "repeated_and_restored_cache": true,
-  "scope_isolated": true,
-  "geometry_reference_reopened": true,
-  "original_refs": [
-    "sha256:99cf5daff1ff7bc2bb62710dfe3ea682fcb8b3926b26567348cb0b6fba0edc37",
-    "sha256:87ea6842ddfb0f8b53b852d012ca938f3ce1fb334993075c2a2a23abd0c1d5fa"
-  ],
-  "scope_on_temporal_child": [
-    0,
-    0,
-    160,
-    120
-  ],
-  "explicit_observation_images": 2,
-  "amr_observation_images": 0,
-  "no_external_model_calls": true,
-  "host_call_count": 16,
-  "published_runtime_commit": "2f17ed1264834245d5c634ecf30baaf47f4996d4",
-  "inner_runtime_git_tree": "042988e533dbb4a3c4afd947ab16d9fc857bc922"
+  "contract": "visureach-amr-computation-v3",
+  "runs": [
+    {
+      "source_sha256": "181325c6f838bd6dbf02b49f9ba18d8b1f5cd56683f9b2d6156da54e095360b9",
+      "time_base": "1/15360",
+      "pts": [
+        1024,
+        2560,
+        4096,
+        6144
+      ],
+      "nesting": true,
+      "repeated_and_restored_cache": true,
+      "scope_isolated": true,
+      "geometry_reference_reopened": true,
+      "original_refs": [
+        "sha256:99cf5daff1ff7bc2bb62710dfe3ea682fcb8b3926b26567348cb0b6fba0edc37",
+        "sha256:87ea6842ddfb0f8b53b852d012ca938f3ce1fb334993075c2a2a23abd0c1d5fa"
+      ],
+      "scope_on_temporal_child": [
+        0,
+        0,
+        160,
+        120
+      ],
+      "original_png_copies": 2,
+      "explicit_observation_pts": 2560,
+      "explicit_observation_images": 2,
+      "base_control_observation_images": 1,
+      "amr_observation_images": 0,
+      "temporal_roi_scope_computed": true,
+      "base_original_matches_with_amr_disabled": true,
+      "calls": [
+        {
+          "tool": "video_open",
+          "images": 0
+        },
+        {
+          "tool": "observation_goal",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_query",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_query",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "video_open",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "evidence_detail",
+          "images": 0
+        },
+        {
+          "tool": "video_open",
+          "images": 0
+        },
+        {
+          "tool": "video_open",
+          "images": 0
+        },
+        {
+          "tool": "observation_goal",
+          "images": 0
+        },
+        {
+          "tool": "delivery_request",
+          "images": 1
+        },
+        {
+          "tool": "delivery_request",
+          "images": 1
+        },
+        {
+          "tool": "evidence_crop",
+          "images": 1
+        }
+      ]
+    },
+    {
+      "source_sha256": "4d590ceb864e5780b29166feebd99beb0621ff30515e9d1ededcf1dac0dfb2ed",
+      "time_base": "1/1000",
+      "pts": [
+        200,
+        500,
+        800,
+        1200
+      ],
+      "nesting": true,
+      "repeated_and_restored_cache": true,
+      "scope_isolated": true,
+      "geometry_reference_reopened": true,
+      "original_refs": [
+        "sha256:ec251cbaf60fda9bdd4bfa8d4f0a3c8c611ff28bb6446d701482ba332cec75c0",
+        "sha256:205f76b79076dfbb286f8fccbd50ffb40bdea271c204a8770fb37535666161d8"
+      ],
+      "scope_on_temporal_child": [
+        0,
+        0,
+        80,
+        45
+      ],
+      "original_png_copies": 2,
+      "explicit_observation_pts": 13300,
+      "explicit_observation_images": 2,
+      "base_control_observation_images": 1,
+      "amr_observation_images": 0,
+      "temporal_roi_scope_computed": true,
+      "base_original_matches_with_amr_disabled": true,
+      "calls": [
+        {
+          "tool": "video_open",
+          "images": 0
+        },
+        {
+          "tool": "observation_goal",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_query",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "amr_query",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "video_open",
+          "images": 0
+        },
+        {
+          "tool": "amr_refine",
+          "images": 0
+        },
+        {
+          "tool": "evidence_detail",
+          "images": 0
+        },
+        {
+          "tool": "video_open",
+          "images": 0
+        },
+        {
+          "tool": "video_open",
+          "images": 0
+        },
+        {
+          "tool": "observation_goal",
+          "images": 0
+        },
+        {
+          "tool": "delivery_request",
+          "images": 1
+        },
+        {
+          "tool": "delivery_request",
+          "images": 1
+        },
+        {
+          "tool": "evidence_crop",
+          "images": 1
+        }
+      ]
+    }
+  ]
 }
