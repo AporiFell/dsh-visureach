@@ -27,13 +27,16 @@ const make = async (path, arm) => {
     manifest[name+'_path']=dest
   }
   await writeFile(join(copied,'manifest.json'),JSON.stringify(manifest))
+  const studyPlan=join(target,arm+'-signed-plan.json')
+  plan.catalogue_sha256=sha(await readFile(manifest.catalog_path))
+  await writeFile(studyPlan,JSON.stringify(plan))
   const calls = new Map()
   const services = {llm:{resolveModelInfo:async()=>({inputModalities:['image']})},
     attachments:{saveImage:async({data, mediaType})=>({attachmentId:'sha256:'+sha(data),
        width:data.readUInt32BE(16),height:data.readUInt32BE(20),bytes:data.length,mediaType})}}
   const exec = {agent:{id:'roi-ablation-'+arm,session:{requestHeader:()=>({config:{provider:'engineering',model:'engineering'}})}}}
   apply({effect:f=>f(),tools:{register:t=>calls.set(t.name,t)},get:k=>services[k]},
-        {...config,cacheDir,controlLog:join(target,arm+'.jsonl')})
+        {...config,cacheDir,studyPlan,studyCatalogue:manifest.catalog_path,controlLog:join(target,arm+'.jsonl')})
   const call = (name,args)=>calls.get(name).execute(args,exec)
   const source = await call('video_open',{path:config.authorizedSource})
   await call('observation_goal',{goal:'Verify the same pixels and explicit geometry in the two study profiles.'})
@@ -62,6 +65,14 @@ const [dLocal,cLocal] = await Promise.all([d.call('compare_object_views',visual)
 assert.equal(dLocal.status,'completed')
 assert.equal(cLocal.status,'completed')
 assert.ok(cLocal.result_ref && dLocal.result_ref)
+const measurementArgs = {measurement_pts:110592,dimension:'D2'}
+const [dSupports,cSupports]=await Promise.all([d.call('evidence_search',measurementArgs),c.call('evidence_search',measurementArgs)])
+assert.deepEqual(dSupports,cSupports)
+assert.equal(cSupports.pts,110592)
+assert.ok(cSupports.items.some(x=>x.measurement.mask_runs_row_major?.length&&x.evidence_root_ids.length))
+await assert.rejects(d.call('evidence_search',{measurement_pts:110592.5}),/integer source PTS/)
+await assert.rejects(d.call('evidence_search',{measurement_pts:1}),/no study catalogue entry/)
 await writeFile(join(target,'check.json'),JSON.stringify({same_tools:true,same_catalogue:true,
     same_native_attachment:dImages.images[0],spatial_hints_present_in_C:true,spatial_hints_absent_from_D:true,
-    on_demand_roi_calculations_completed_both:true},null,2))
+    on_demand_roi_calculations_completed_both:true, explicit_measured_masks_equal:true,
+    explicit_support_source_pts:cSupports.pts},null,2))

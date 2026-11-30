@@ -24,4 +24,10 @@ EvidenWeft 配对研究臂只在专用评测入口生成研究目录。AMR 调�
 
 [阶段十一证据回归报告](https://github.com/AporiFell/EvidenWeft/blob/cf8643b4b22907f4cd4ec5d6c82abd48bbb0c7b4/research/stage11/REPORT.md)
 
+## 阶段十二 ROI 研究绑定
+
+EvidenWeft 提交 `66140e2787bdcce3c188c7fb8f63caabaf840c13` 的 `benchmark/stage12.py` 为 Git blob `5307ad7e63e04bdf6a8b397efd4989a16bcdacd2`。它从相同签名粗池和原图生成四种局部或全图对照。VisuReach DSH 自主对照冻结在宿主提交 `3416aebf7209d38001590c7a52a3f866d74827f8`，采用发布版 `042988e533dbb4a3c4afd947ab16d9fc857bc922` 运行时树。研究候选 C 目录与关闭空间提示的 D 目录、粗池、源像素和基础工具一致。宿主的可选精确支持读取另经工程实测，自主对照使用冻结的原始工具配置。
+
+[ROI 实测参考](https://github.com/AporiFell/EvidenWeft/blob/66140e2787bdcce3c188c7fb8f63caabaf840c13/research/stage12/ROI_ABLATION_REPORT.md) · [VisuReach 研究配置](../research/roi/README.md)
+
 [EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)
