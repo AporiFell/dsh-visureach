@@ -7,3 +7,7 @@
 原版、候选和导航消融在独立 DSH 会话中运行。共同试验只省略可选的 CLIP 依赖及历史研究导航开关，仍保留 DSH 基础离线工具、波形、图、比较、回源和裁切。作用域限于已有开发素材。算法基准与发布绑定见 [算法版本说明](../../docs/ALGORITHM_BINDING.md)。
 
 可选 `studyCatalogue` 接入研究目录时，须在 `studyPlan` 给出实际文件的 `catalogue_sha256`。此时可用 `evidence_search({ measurement_pts: 110592, dimension: "D2", page_size: 10 })` 回查精确 PTS 的已测掩膜、边缘或点组和源根。示例 PTS 属于工程验收的指定实验视频，其他视频以目录返回的合法 PTS 为准。分页保存完整测量。属性为显式精确查询，开关不影响原图授权或自主观察试验。该能力另经宿主验收，付费对照仍冻结在原有目录导航条件。
+
+[真实自主观察报告](AGENT_OBSERVATION_REPORT.md) · [去标识成本摘要](agent-summary.json)
+
+在含冻结 BWI-01、原始 SDK 测试依赖和已经准备好阶段十二目录的共同工作区运行 `python bwi01/git/dsh-visureach/research/roi/run_native.py --out <new-run> --workers 3 --watchdog 220`。研究宿主配置会签名核对视频。要严格复现已测的宿主，可将 `index.mjs` 使用绑定文档中冻结提交的内容。`agent_receipts.py` 将本地附件与源证据账本联结。原视频、原始 DSH 对话和本地认证资料不随仓库分发。
