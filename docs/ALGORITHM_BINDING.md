@@ -36,4 +36,12 @@ EvidenWeft 比较与时间细化计划固定在提交 `47763f7f17fc563d470212968
 
 [阶段十三独立研究入口](../research/core/README.md)
 
+## 阶段十四多维证据研究绑定
+
+EvidenWeft 源帧密度、实际原图及选择研究固定在提交 `5574ccdae650d66c6c9a3977960c28120fcae67d`。运行时继续验证 B0 的源码树 SHA-256 `57a43c1385b87ff06a864ae25d5ecf05afc7dc36017b5bf77480329f6d332996`。VisuReach 实际宿主载入独立入口 `research/dimensions/index.mjs`，验收实现提交 `0ec659829370a44ee8237108615bec5c306d295e`。基础目录源 SHA 由实际开片验证，阶段十二 C 研究目录另核对签名。没有更换正式安装包。
+
+工具使用同一目录和证明存储。新说明只按需展开。完整理由、根、真实参照与局部测量可分别读取。扫描提出的范围交由已有 AMR 细化，细化本身零图，精确或时间回查仍从原片独立读取。本轮验收为宿主功能，未测试付费模型观察。
+
+[阶段十四多维入口与复现](../research/dimensions/README.md) · [算法实验](https://github.com/AporiFell/EvidenWeft/blob/5574ccdae650d66c6c9a3977960c28120fcae67d/benchmark/STAGE14.md)
+
 [EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)
