@@ -30,4 +30,10 @@ EvidenWeft 提交 `66140e2787bdcce3c188c7fb8f63caabaf840c13` 的 `benchmark/stag
 
 [ROI 实测参考](https://github.com/AporiFell/EvidenWeft/blob/66140e2787bdcce3c188c7fb8f63caabaf840c13/research/stage12/ROI_ABLATION_REPORT.md) · [VisuReach 研究配置](../research/roi/README.md)
 
+## 阶段十三初始目录对照
+
+EvidenWeft 比较与时间细化计划固定在提交 `47763f7f17fc563d47021296815332ffc2447b7b`。U、B0、C 取同一真实粗池八个地址。原图交付及共同工具仍由 `042988e533dbb4a3c4afd947ab16d9fc857bc922` 提供。现有 AMR 与观察修订后端直接重用。研究配置将目录工具投影成仅地址与时间。候选 C 的局部证据表达独立保留，阶段十三的 Agent 目录对照不注入该类导航提示。
+
+[阶段十三独立研究入口](../research/core/README.md)
+
 [EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)
