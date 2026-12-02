@@ -20,7 +20,7 @@ const page=(rows,a)=>{
 }
 const AMR_GUIDE='The tree indexes computed evidence and actual sample addresses. Stop hints describe the policy and scope only. Querying or refining a node does not deliver an image. Use delivery_request or source_resample at any legal time; refinement is optional.'
 
-export function apply(ctx,config={}) {
+export function apply(ctx,config={},baseApply=visureach) {
   const arm=config.arm??'A2', hierarchical=arm==='A2'
   const policy=config.automaticPolicy??'S0'
   if(!['A0','A1','A2'].includes(arm)||!['S0','S1'].includes(policy)) throw new Error('Use A0/A1/A2 and S0 or S1.')
@@ -97,7 +97,7 @@ export function apply(ctx,config={}) {
         return inherited(tool.name,args,exec,'model')
       }})
   }
-  visureach(new Proxy(ctx,{get(t,k){
+  baseApply(new Proxy(ctx,{get(t,k){
     if(k==='tools') return {register:registerBaseline}
     const v=Reflect.get(t,k,t);return typeof v==='function'?v.bind(t):v
   }}),{...config,integration:true})

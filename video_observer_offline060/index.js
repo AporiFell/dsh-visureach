@@ -344,6 +344,35 @@ async function indexVideo(config, videoPath, signal) {
 
   const digest = await sha256File(absolute)
   if (digest === EXCLUDED_SHA256) throw new Error('This withdrawn source is unavailable.')
+  if (config.studyBundle) {
+    const { directory, bindingSha, recipes } = config.studyBundle
+    const binding = await readFile(join(directory, 'binding.json'))
+    const bytesHash = value => createHash('sha256').update(value).digest('hex')
+    if (bytesHash(binding) !== bindingSha) throw new Error('Research bundle binding changed.')
+    const proof = JSON.parse(binding)
+    if (proof.version !== 1 || proof.source_sha256 !== digest) throw new Error('Research bundle belongs to another source.')
+    if (!recipes?.includes(proof.research_binding_sha256)) throw new Error('Research algorithm revision does not match this profile.')
+    const load = async name => {
+      const bytes = await readFile(join(directory, name))
+      if (proof.files[name] !== bytesHash(bytes)) throw new Error('Research bundle file changed: ' + name)
+      return JSON.parse(bytes)
+    }
+    const [manifest, catalog, wave, evidence] = await Promise.all(
+      ['manifest.json','catalog.json','wave.json','routes.json'].map(load))
+    if (manifest.video_sha256 !== digest || catalog.source.sha256 !== digest || evidence.source_sha256 !== digest
+        || evidence.time_base !== manifest.time_base || manifest.sampled_frame_count !== manifest.source_frame_count
+        || manifest.pool.length !== manifest.source_frame_count) {
+      throw new Error('Research bundle source clock and evidence disagree.')
+    }
+    const counts = {}
+    for (const row of catalog.frames) for (const item of row.nominations) {
+      counts[item.dimension_id] = (counts[item.dimension_id] ?? 0) + 1
+    }
+    return { manifest: {...manifest, video_path:absolute, catalog_path:join(directory,'catalog.json'),
+      wave_path:join(directory,'wave.json'), analysis_path:join(directory,'checkpoints'),
+      native_cache_dir:join(cacheRoot(config),'research-native',digest), nomination_counts:counts,
+    }, catalog, wave, evidence, reused:true }
+  }
   const root = cacheRoot(config)
   // The cache key covers the sampling parameters, not just the bytes: a
   // degraded index must never be silently served as if it were a full scan.
@@ -572,7 +601,7 @@ async function verifiedSeek(binding, config, indices, output, signal) {
 
 /** Export one exact source frame at native resolution and cache the PNG. */
 async function nativeFrame(binding, config, row, signal) {
-  const folder = join(dirname(binding.manifest.catalog_path), 'native')
+  const folder = binding.manifest.native_cache_dir ?? join(dirname(binding.manifest.catalog_path), 'native')
   const target = join(folder, `frame_${row.source_frame}.png`)
   if (existsSync(target)) return target
   await mkdir(folder, { recursive: true })
@@ -591,7 +620,7 @@ async function nativeFrame(binding, config, row, signal) {
 }
 
 async function nativeBatch(binding, config, rows, signal) {
-  const folder = join(dirname(binding.manifest.catalog_path), 'native')
+  const folder = binding.manifest.native_cache_dir ?? join(dirname(binding.manifest.catalog_path), 'native')
   const targets = rows.map(({ source_frame }) => join(folder, `frame_${source_frame}.png`))
   const missing = [...new Set(rows.filter((_, i) => !existsSync(targets[i])).map((r) => r.source_frame))].sort((a, b) => a - b)
   if (!missing.length) return targets
@@ -751,7 +780,7 @@ export function apply(ctx, config = {}) {
       if (typeof args?.path !== 'string' || args.path.trim().length === 0) {
         throw new Error('path must be a non-empty string')
       }
-      const { manifest, catalog, wave, reused } = await indexVideo(config, args.path, exec.signal)
+      const { manifest, catalog, wave, evidence, reused } = await indexVideo(config, args.path, exec.signal)
       const agentId = exec.agent?.id
       const root = cacheRoot(config)
       const legacy = ledger(root, agentId)
@@ -778,6 +807,7 @@ export function apply(ctx, config = {}) {
       activeBindings.set(exec.agent.session, {
         manifest,
         catalog,
+        relationEvidence: evidence,
         wave,
         catalogByFrame: catalogIndex(catalog),
         ledger: sessionLedger,
@@ -797,7 +827,7 @@ export function apply(ctx, config = {}) {
         height: manifest.probe.height,
         time_base: manifest.time_base,
         reused_index: reused,
-        sampling: `${manifest.sampling.fps} fps`
+        sampling: manifest.sampling.kind === 'all_real_pts' ? 'all real source PTS' : `${manifest.sampling.fps} fps`
           + (manifest.sampling.downgrade === null || manifest.sampling.downgrade === undefined
             ? ', full density'
             : `, DOWNGRADED: ${manifest.sampling.downgrade}`),
@@ -866,7 +896,7 @@ export function apply(ctx, config = {}) {
       const offset = Math.max(0, args?.cursor ?? 0)
 
       const inRange = binding.manifest.pool.filter(
-        (row) => row.seconds >= lo && row.seconds <= hi,
+        (row) => row.seconds >= lo && row.seconds <= hi && (!config.stage18CatalogueOnly || row.in_catalog),
       )
       const rows = dimension === undefined
         ? inRange

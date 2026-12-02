@@ -80,7 +80,9 @@ export function installNavigationLinks(tool, config, { backend, page, loadResult
   tool('evidence_routes', 'Find linked catalogue and local figure evidence, original and crop receipts, objects, states, revisions and text by source time. Filter by candidate, revision or root. Compare two times by nomination roles or follow graph neighbors. Results retain their support boundary.',
     { start: number, end: number, anchor_pts: integer, hops: integer, root: text, relation: text, query: text,
       candidate_id: text, revision_id: text, compare_to_pts: integer,
-      cursor: integer, page_size: integer, channel: { type: 'string', enum: ['catalogue', 'original', 'derived', 'ocr', 'asr', 'subtitle', 'semantic', 'computed', 'object', 'state', 'observation', 'graph'] } }, [], async (b, a) => {
+      cursor: integer, page_size: integer, channel: { type: 'string', enum: ['catalogue', 'original', 'derived', 'ocr', 'asr', 'subtitle', 'semantic', 'computed', 'object', 'state', 'observation', 'graph',
+        ...(config.stage18Measurement ? ['local_measurement','local_relation'] : []),
+        ...(config.stage18Evolution ? ['relation_evolution'] : [])] } }, [], async (b, a) => {
       const history = (await b.ledger.read()).filter((r) => r.video_sha256 === b.manifest.video_sha256)
       const source = b.manifest.video_sha256
       const { lo, hi } = backend.selection(b, a.start, a.end)
@@ -112,6 +114,38 @@ export function installNavigationLinks(tool, config, { backend, page, loadResult
         add({ channel: 'catalogue', start: r.t, end: r.t, pts: r.pts, frame_id: r.frame_id, roots: [r.frame_id, ...o.evidence_root_ids],
           label: o.role, relation: o.dimension_id === 'D3' ? o.role : null, analysis_window: o.analysis_window,
           support: 'nomination and image-plane measurement' })
+      }
+      const scoped = b.relationEvidence
+      if (scoped && config.stage18Measurement && (a.channel === 'local_measurement' || a.channel === 'local_relation')) {
+        const localIds = new Set()
+        for (const sample of b.manifest.pool) {
+          if (a.anchor_pts != null && a.anchor_pts !== sample.pts) continue
+          if (a.channel === 'local_measurement') {
+            for (const m of scoped.domains_by_pts[sample.pts] ?? []) {
+              add({channel:a.channel,start:sample.seconds,end:sample.seconds,pts:sample.pts,frame_id:sample.frame_id,
+                roots:m.evidence_root_ids,label:m.role,support:m.confidence_scope,
+                measurement:m.measurement,source_comparison_frames:m.comparison_frame_ids})
+            }
+          } else {
+            for (const m of scoped.per_pts[sample.pts] ?? []) {
+              if (localIds.has(m.id)) continue
+              localIds.add(m.id)
+              add({channel:a.channel, start:timeFrames.get(m.pts[0]).seconds,end:timeFrames.get(m.pts[1]).seconds,
+                pts:m.pts, frame_id:m.source_frame_ids[0], roots:[m.root], label:m.channel,
+                relation:m.measurement.relation ?? m.measurement.change, support:m.measurement.scope ?? m.measurement.domain,
+                source_comparison_frames:m.source_frame_ids, geometry:m.measurement.geometry ?? m.measurement})
+            }
+          }
+        }
+      }
+      if (scoped && config.stage18Evolution && a.channel === 'relation_evolution') {
+        for (const m of scoped.evolution) {
+          if (a.anchor_pts != null && !m.pts.includes(a.anchor_pts)) continue
+          add({channel:a.channel,start:timeFrames.get(m.pts[0]).seconds,end:timeFrames.get(m.pts.at(-1)).seconds,
+            pts:m.pts,frame_id:m.frame_ids[0],roots:m.roots,label:m.channel,relation:m.states.join(' → '),
+            support:m.scope,source_comparison_frames:m.frame_ids,sequence_id:m.id,
+            shared_point_counts:m.shared_point_counts,catalogue_addresses:m.catalogue_addresses})
+        }
       }
       for (const r of receipts.values()) add({ channel: 'original', start: r.seconds, end: r.seconds, pts: r.pts,
         frame_id: r.frame_id, citation: r.evidence_id, roots: [r.evidence_id, r.frame_id], in_catalogue: r.in_catalog,

@@ -34,6 +34,9 @@ const digest = (buffer) => createHash('sha256').update(buffer).digest('hex')
 
 function preview(value) {
   const summary = { ...value }
+  for (const key of ['candidate_regions','candidate_relationships','local_measurement','local_relation']) {
+    if (value[key]) summary[key] = { count: value[key].length, path: [key] }
+  }
   if (value.nomination_details) {
     summary.nomination_details = { count: value.nomination_details.length, path: ['nomination_details'] }
   }
@@ -59,6 +62,9 @@ function preview(value) {
     summary.items = value.items.slice(0, 4).map((row) => {
       if (!row || typeof row !== 'object') return row
       const select = { ...row }
+      if (row.channel === 'local_measurement' && row.measurement) {
+        select.measurement = {kind:row.measurement.kind, path_hint:'Read the stored item with evidence_detail.'}
+      }
       if (Array.isArray(row.evidence)) select.evidence = row.evidence.slice(0, 2).map((item) => ({ dimension_id: item.dimension_id,
         role: item.role, region_candidate: item.region_candidate, region_xywh_analysis: item.region_xywh_analysis,
         evidence_root_ids: item.evidence_root_ids.slice(0, 2), status: item.status }))
@@ -160,7 +166,18 @@ export function installExtensions(ctx, config, backend) {
     tool('relation_figure2', 'Inspect Figure 1 region information and Figure 2 measured image-plane relationships. Catalogue PTS use frozen analysis rasters and nomination evidence. At a reread PTS, use an original receipt and optionally supply comparison PTS or native regions.',
       { pts: integer, incremental: {type: 'boolean'}, context_pts: list(integer), regions_native: list(box) }, ['pts'], async (b, a, exec) => {
         if (!a.incremental && !a.regions_native?.length && !a.context_pts?.length && b.catalog.frames.some((r) => r.pts === a.pts)) {
-          return research(b, { action: 'figure2', pts: a.pts }, exec)
+          const data = await research(b, { action: 'figure2', pts: a.pts }, exec)
+          if (!config.stage18Measurement || !b.relationEvidence) return data
+          const scoped = b.relationEvidence
+          const areas = scoped.domains_by_pts[a.pts] ?? []
+          const pairs = scoped.per_pts[a.pts] ?? []
+          return {...data,
+            figure1:{...data.figure1,scoped_observations:{count:areas.length,result_path:['candidate_regions']}},
+            figure2:{...data.figure2,scoped_relationships:{count:pairs.length,result_path:['candidate_relationships']}},
+            candidate_regions:areas,
+            candidate_relationships:pairs,
+            candidate_coordinate_scope:scoped.coordinate_scope,
+            candidate_boundary:'Scoped proposals and validated fit support. Query originals to assess correspondence or semantic value.'}
         }
         const seen = backend.evidence(await b.ledger.read(), b.manifest.video_sha256)
         const original = seen.find((r) => r.pts === a.pts)

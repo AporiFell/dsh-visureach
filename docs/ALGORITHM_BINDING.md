@@ -44,4 +44,10 @@ EvidenWeft 源帧密度、实际原图及选择研究固定在提交 `5574ccdae6
 
 [阶段十四多维入口与复现](../research/dimensions/README.md) · [算法实验](https://github.com/AporiFell/EvidenWeft/blob/5574ccdae650d66c6c9a3977960c28120fcae67d/benchmark/STAGE14.md)
 
+## 阶段十八统一研究候选
+
+研究入口只绑定 EvidenWeft `cc08873b7108f37a46fb9a107ce6d7932553a358` 产生的经签名目录和证据包，本地读取校验源 SHA、运行时钟、实际算法字节及受消费文件哈希。允许该提交的 LF 与 CRLF 导出。AMR 的缓存也绑定算法提交和签名研究计划，保留正式 VisuReach 0.6.0 独立入口。研究模式 A–D 复用同源、同目录及合法原片访问。已有 Figure 1/2 结果保留，实际研究证据作为带计算根的可查附层。
+
+[VisuReach 研究入口](../research/stage18/README.md) · [EvidenWeft 复现](https://github.com/AporiFell/EvidenWeft/tree/cc08873b7108f37a46fb9a107ce6d7932553a358/research/stage18)
+
 [EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)

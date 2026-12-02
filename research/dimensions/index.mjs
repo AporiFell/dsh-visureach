@@ -4,7 +4,7 @@ import { dimensionGuide, overview } from './guide.mjs'
 export const name = 'visureach-dimension-evidence-study'
 export const inject = ['tools']
 
-export function apply(ctx, config) {
+export function apply(ctx, config, baseApply=base) {
   const register = tool => {
     if (tool.name !== 'observer_guide') return ctx.tools.register(tool)
     ctx.tools.register({
@@ -19,7 +19,7 @@ export function apply(ctx, config) {
       },
     })
   }
-  base(new Proxy(ctx, {get(target, key) {
+  baseApply(new Proxy(ctx, {get(target, key) {
     if (key === 'tools') return {register}
     const value = Reflect.get(target, key, target)
     return typeof value === 'function' ? value.bind(target) : value
