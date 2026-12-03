@@ -69,10 +69,11 @@ export function apply(ctx,config={},baseApply=visureach) {
   const chosenArg={type:'object',properties:{start:num,end:num,cursor:integer,page_size:integer,node_id:str,
     detail:{type:'string',enum:['node','proof','wave','links','guide']}}}
 
+  const toolRegistry = config._toolRegistry instanceof Map ? config._toolRegistry : new Map()
   const registerBaseline=tool=>{
     tools.set(tool.name,tool)
     const extended=hierarchical&&tool.name==='evidence_routes'
-    ctx.tools.register({...tool,...(extended?{parameters:{...tool.parameters,
+    const wrapped = {...tool,...(extended?{parameters:{...tool.parameters,
       properties:{...tool.parameters.properties,amr_node_id:str}},description:tool.description+' Use optional amr_node_id to focus on a known tree node.'}:{}),
       async execute(args,exec){
         if(tool.name==='video_open') {
@@ -95,14 +96,16 @@ export function apply(ctx,config={},baseApply=visureach) {
           return lossless({...linked,amr_node:brief(n),known_calculation_refs:n.calculation_refs??[]})
         }
         return inherited(tool.name,args,exec,'model')
-      }})
+      }}
+    toolRegistry.set(wrapped.name, wrapped)
+    ctx.tools.register(wrapped)
   }
   baseApply(new Proxy(ctx,{get(t,k){
     if(k==='tools') return {register:registerBaseline}
     const v=Reflect.get(t,k,t);return typeof v==='function'?v.bind(t):v
-  }}),{...config,integration:true})
+  }}),{...config,integration:true,_toolRegistry:toolRegistry})
   const additional=[]
-  const register=tool=>{additional.push(tool.name);ctx.tools.register(tool)}
+  const register=tool=>{additional.push(tool.name);toolRegistry.set(tool.name,tool);ctx.tools.register(tool)}
   if(arm!=='A0') register({name:hierarchical?'amr_query':'investigation_regions',parameters:chosenArg,output:plain,
     description:hierarchical?'Explore a source time range or exact node ID. Optional detail proof, wave, links, or guide. '+AMR_GUIDE:
       'Query the same saved investigation ranges and PTS in a flat list. Use independent original-image tools.',

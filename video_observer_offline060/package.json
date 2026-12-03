@@ -18,6 +18,8 @@
     "observation_tools.js",
     "navigation_links.js",
     "guide.js",
+    "capability_catalog.js",
+    "capability_catalog.json",
     "live_plugin.js",
     "viewer.js",
     "mcp_stdio.js",

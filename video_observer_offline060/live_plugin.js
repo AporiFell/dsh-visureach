@@ -24,7 +24,7 @@ function bounds(a) {
 
 export function apply(ctx, config) {
   if (!config?.streamDb || !DatabaseSync) throw new Error('Configure the stream database and Node SQLite before enabling the live plugin.')
-  const register = registerGuided(ctx, config.guide !== false, 'The live tools expose committed original frames, known gaps and incremental visual navigation from a separate producer. Choose when to query and which PTS or density to read. The live observer has no source-file tool; future frames cannot be read.')
+  const register = registerGuided(ctx, config.guide !== false, 'The live tools expose committed original frames, known gaps and incremental visual navigation from a separate producer. Choose when to query and which PTS or density to read. The live observer has no source-file tool; future frames cannot be read.', config)
   const path = resolve(config.streamDb)
   function connection(operation) {
     const db = new DatabaseSync(path, {readOnly: true})

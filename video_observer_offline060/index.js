@@ -697,7 +697,7 @@ const imageArraySchema = {
 }
 
 export function apply(ctx, config = {}) {
-  const register = registerGuided(ctx, config.guide !== false)
+  const register = registerGuided(ctx, config.guide !== false, OVERVIEW, config)
   ctx.effect(() => {
     const folder = join(cacheRoot(config), 'runtime-loads')
     const marker = { version: '0.6.0', entry: fileURLToPath(import.meta.url), pid: process.pid, processLocksAvailable,
