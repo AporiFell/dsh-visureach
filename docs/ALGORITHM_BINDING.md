@@ -50,4 +50,15 @@ EvidenWeft 源帧密度、实际原图及选择研究固定在提交 `5574ccdae6
 
 [VisuReach 研究入口](../research/stage18/README.md) · [EvidenWeft 复现](https://github.com/AporiFell/EvidenWeft/tree/cc08873b7108f37a46fb9a107ce6d7932553a358/research/stage18)
 
-[EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md)
+## Integrated Candidate 01（IC-01 / `@local/dsh-video-observer@0.7.0-rc.1`）
+
+`integration/visureach-ic01` 分支在保留 `v0.6.0`（`index.js`、`vendor/P2_24`、`frameLimit: 0`）全部经典回归与工具契约的同时，以 `ic01_plugin.js` + `ic01_tools.js` + `python/ic01_bridge.py` 集成以下冻结组件：
+
+| 依赖仓库 | 分支 / 基线提交 | 冻结来源 | 在 IC-01 中的角色 |
+|---|---|---|---|
+| `AporiFell/EvidenWeft` | `integration/visureach-ic01` (`04ba762e67653d9f7c240976332a364eb6fc52ba`) | Stage 18 `6966b19`、Stage 19 `0d82df2`、CR-07 `c92da96` | `evidenweft_runtime`：全源真实时钟索引、`R0/R3/R4/E`、只读多视图、`context_resample`、AMR 作用域、DACF 实验标定与动态权重 |
+| `AporiFell/PrediLoom` | `integration/visureach-ic01` (`f55faec198cc1e58db686ce9d16d8aae61c3f1a3`) | PL-04 `a69d0c2` + 联合可满足性修复 | 纯标准库结构化观察需求检索与三值动态权重摘要（`requirement_query`、`requirement_expand`，完全可选） |
+| `AporiFell/EvidenWeft-Archive` | `integration/visureach-ic01` (`579735fbd1f5771f0db49a7485795496cb085043`) | Archive PR #1/#2 + Stage 18/19/CR-02..07 工具与脱敏结果 | 历史研究实验工具、协议锁、脱敏汇总与可追溯归档 |
+| `AporiFell/dsh-visureach` | 基线 `4b600cc0aa31244098024da4d2c570424f2acfec` | Stage 18 `b049a43`、Stage 19 `b2b67c0`、目录 `4b600cc` | DSH Cordis / MCP 宿主接入、动态披露与静态回退、原图交付、修订台账与独立重解码校验 |
+
+[EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md) · [IC-01 集成清单](ic01/INTEGRATION_MANIFEST.md)

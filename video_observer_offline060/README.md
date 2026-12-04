@@ -29,13 +29,15 @@ and tool receipt. Semantic support for a claim can be checked from those images.
 | `frame_ocr` / `video_text_search` | Check OCR at an exact PTS and query timed embedded subtitles or optional local ASR. | no |
 | `observation_record` / `claim_verify` | Append a finding or revision and validate cited images by fresh original-video decode. | no |
 | `evidence_crop` | Produce a labelled crop/zoom derived from a previously delivered original. | derived only |
+| `requirement_query` / `requirement_expand` | *(IC-01, optional)* Query structured PrediLoom observation requirements across attributes & dynamic evidence weights (`progressive` or `full`). | no |
+| `evidence_views` | *(IC-01)* Read-only multi-view projection (`by_time`, `by_dimension`, `by_interval`, `by_space`, `common_root`, `by_endpoint`, `combined`). | no |
+| `context_resample` | *(IC-01)* Sparse/cross-dimension resampling anchored to an observation context A while keeping fallback state. | no |
+| `amr_scope` | *(IC-01)* Local temporal/spatial/nested AMR refinement with explicit DACF (`experimental`) advisory. | no |
 
 The first image of a session requires a recorded purpose; both image tools
-refuse until `observation_goal` has been set.
+refuse until `observation_goal` has been set. When loaded via `./ic01` (`ic01_plugin.js`) or `mcp_stdio.js`, `ic01: true` and `frameLimit: 0` are active by default, `PrediLoom` requirement forms remain completely optional, and `disclosureMode: "dynamic"` falls back cleanly to static 37-tool registration whenever `ScopedLayers` is unavailable.
 
-Install from this directory with **Plugins** > **Add plugin**, or through
-`plugin_manager` `install_bundle`. See `docs/DETAIL.md` for the full behaviour,
-fidelity guarantees and current limits.
+Install from this directory (or an `npm pack` `.tgz` bundle) with **Plugins** > **Add plugin**, or through `plugin_manager` `install_bundle`. Ensure `evidenweft_runtime` and `prediloom` are installed in the Python environment or reachable via `EVIDENWEFT_PATH` / `PREDILOOM_PATH` (or sibling checkouts). See `docs/DETAIL.md` and `../docs/ic01/AGENT_USER_GUIDE.md` for full behaviour and install/uninstall steps.
 
 ## Requirements
 
