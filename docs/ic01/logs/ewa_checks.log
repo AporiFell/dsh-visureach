@@ -1,4 +1,4 @@
-﻿=== CR-01 verify ===
+=== CR-01 verify ===
 Candidate and split lock verified c16de16b3c3ff4a4d0209c73e8d39c2673f34e691f18e79d14fa1655fe94f9c8
 === CR-01 unittest ===
 test_actual_occlusion_pixels (test_fixture.FixtureTest.test_actual_occlusion_pixels) ... ok
