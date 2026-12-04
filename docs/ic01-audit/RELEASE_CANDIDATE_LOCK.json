@@ -1,0 +1,26 @@
+{
+  "status": "audit_paused",
+  "baseline": {
+    "VisuReach": "b687adc67cee4d014155d1125571423448eb9ce8",
+    "EvidenWeft": "04ba762e67653d9f7c240976332a364eb6fc52ba",
+    "PrediLoom": "f55faec198cc1e58db686ce9d16d8aae61c3f1a3",
+    "EvidenWeft-Archive": "579735fbd1f5771f0db49a7485795496cb085043"
+  },
+  "audited_source": {
+    "VisuReach": "280e70b900321b93036c68ea35d0813f953c44f1",
+    "EvidenWeft": "693e7d2029efc0b8c73ff69ce701622ee1601dea",
+    "PrediLoom": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
+    "EvidenWeft-Archive": "579735fbd1f5771f0db49a7485795496cb085043",
+    "research_cr07": "c92da96facd76a4f8a5f84da3b3780960e2957f2"
+  },
+  "audit_branch": "audit/visureach-ic01",
+  "observed_packages": {
+    "VisuReach": {"version":"0.7.0-rc.1","sha256":"c4a00c7760ef04a7177e43bf9fce253acd601615ae10e4c006ac91abc4dd54bb"},
+    "EvidenWeft": {"version":"0.7.0rc1","sha256":"771c44e73a9369be954a14717525bec2d317e713e7f13ccc8cce80029fb9c044"},
+    "PrediLoom": {"version":"0.4.0rc1","sha256":"f728769082aa6b83cd2bc3654c36f98d50991a60f2b09b6650ddda151bf6eaa7"},
+    "DSH": "0.2.0-rc.2",
+    "DSH ToolRuntime": "0.2.0-rc.2"
+  },
+  "paid_model_calls": 0,
+  "released": false
+}

@@ -1,0 +1,15 @@
+{
+  "total": 120,
+  "matching": 120,
+  "by_stage": {
+    "cloud-cr01": 18,
+    "cloud-cr02": 17,
+    "cloud-cr03": 17,
+    "cloud-cr04": 16,
+    "cloud-cr05": 15,
+    "cloud-cr06": 17,
+    "cloud-cr07": 15,
+    "stage18": 3,
+    "stage19": 2
+  }
+}

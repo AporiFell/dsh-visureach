@@ -1,0 +1,20 @@
+{
+  "common": {
+    "ic01": true,
+    "fullSourceIndex": true,
+    "frameLimit": 0,
+    "sampleFps": 5,
+    "purposeGate": true,
+    "source_access": "same human-authorized source directory for all conditions",
+    "native_image_quality": "same delivery_request and source_resample decoding contract",
+    "model_configuration": "bind the same external multi-modal route, version and parameters across all conditions",
+    "observation_quota": null
+  },
+  "profiles": {
+    "A": {"experimentCondition":"A", "kind":"time navigation and native evidence", "tested_tools":7},
+    "B": {"experimentCondition":"B", "kind":"candidate without PrediLoom", "tested_tools":35},
+    "C": {"experimentCondition":"C", "kind":"same candidate with optional PrediLoom and live weights", "tested_tools":37}
+  },
+  "mcp_transport": {"entry":"video_observer_offline060/mcp_stdio.js", "disclosure":"static"},
+  "model_runs_in_audit": 0
+}

@@ -1,0 +1,18 @@
+{
+  "full_dsh_profile_mounted": true,
+  "official_loader": true,
+  "package_entry": "index.js",
+  "native_execution_verified_in": "DSH ToolRuntime and MCP",
+  "paid_model_calls": 0,
+  "shutdown_exit_code": 0,
+  "shutdown_acknowledged": true,
+  "model_free_real_host_tools": {
+    "passed": true,
+    "real_scope_registration": true,
+    "original_attachment_service": true,
+    "pts": 107,
+    "native_png_sha256": "sha256:8b158228f04feb482fa83b13964dc2d04acdb05f6beedcfb64ebede7eff2de2e",
+    "simulated_model_metadata_only": true,
+    "model_turns": 0
+  }
+}
