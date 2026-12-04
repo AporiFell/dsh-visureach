@@ -1,0 +1,417 @@
+{
+  "actual_source_pts": 0,
+  "source_sha256": "3b97d35045832e98fe5d59bd2c165cc1172e7a9215adfb94bf90386937272677",
+  "native_attachment_id": "sha256:13fe7a03b4493d4d6c9f0596acaf5518fc616956182addff844002f5662f9407",
+  "total_originals": 5,
+  "metadata_images": 0,
+  "across_modes": {
+    "A": {
+      "catalogue": 10,
+      "guide": false,
+      "overlay": false,
+      "routeCount": 0
+    },
+    "B": {
+      "catalogue": 10,
+      "guide": true,
+      "overlay": false,
+      "routeCount": 0
+    },
+    "C": {
+      "catalogue": 10,
+      "guide": true,
+      "overlay": true,
+      "routeCount": 0
+    },
+    "amr": {
+      "time": {
+        "node": "investigation",
+        "mode": "time",
+        "pts": [
+          0,
+          2048,
+          5120
+        ],
+        "source_address_roots": [
+          {
+            "pts": 0,
+            "frame_id": "3b97d35045832e98fe5d59bd2c165cc1172e7a9215adfb94bf90386937272677:0:0:1/10240",
+            "type": "source_address"
+          },
+          {
+            "pts": 2048,
+            "frame_id": "3b97d35045832e98fe5d59bd2c165cc1172e7a9215adfb94bf90386937272677:2:2048:1/10240",
+            "type": "source_address"
+          },
+          {
+            "pts": 5120,
+            "frame_id": "3b97d35045832e98fe5d59bd2c165cc1172e7a9215adfb94bf90386937272677:5:5120:1/10240",
+            "type": "source_address"
+          }
+        ],
+        "scoped_calculations": [
+          {
+            "tool": "visual_compare",
+            "result_ref": "vo-42d616a5fd3ed4146b5f52c3b9f876755b5e94a6a8c8d56d008ddccb713a6d04",
+            "domain": {
+              "pts": [
+                0,
+                5120
+              ],
+              "native_xywh": null
+            }
+          },
+          {
+            "tool": "visual_compare",
+            "result_ref": "vo-a66e9119caa9930b9f1514a91e19fef0e7dd1b429433fe78a58f978ee778cbc3",
+            "domain": {
+              "pts": [
+                0,
+                2048
+              ],
+              "native_xywh": null
+            }
+          },
+          {
+            "tool": "visual_compare",
+            "result_ref": "vo-f556d96c0d454f54d0844a21112efee0d9dde0a0879d6dbb4e1df1738dfe86d8",
+            "domain": {
+              "pts": [
+                2048,
+                5120
+              ],
+              "native_xywh": null
+            }
+          }
+        ],
+        "children": [
+          {
+            "id": "investigation/T1-6d6a32ce",
+            "start": 0,
+            "end": 0.2,
+            "bounds_pts": [
+              0,
+              2048
+            ],
+            "kind": "session_temporal",
+            "nomination_count": 0,
+            "known_original_address_count": 2,
+            "policy_hint": {
+              "policy": "S0",
+              "statuses": {
+                "gray": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "hsv": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "edge": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "clip": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                }
+              }
+            },
+            "can_request_time_refinement": true,
+            "parent_id": "investigation",
+            "children": [],
+            "physical_continuity": "unknown"
+          },
+          {
+            "id": "investigation/T2-6d6a32ce",
+            "start": 0.2,
+            "end": 0.5,
+            "bounds_pts": [
+              2048,
+              5120
+            ],
+            "kind": "session_temporal",
+            "nomination_count": 0,
+            "known_original_address_count": 2,
+            "policy_hint": {
+              "policy": "S0",
+              "statuses": {
+                "gray": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "hsv": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "edge": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "clip": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                }
+              }
+            },
+            "can_request_time_refinement": true,
+            "parent_id": "investigation",
+            "children": [],
+            "physical_continuity": "unknown"
+          }
+        ],
+        "version": 1,
+        "faults": [],
+        "internal_pixel_access_used": true,
+        "observation_images_delivered": 0,
+        "host_status": "computed",
+        "cache_hit": false,
+        "temporal": {
+          "measurements": [
+            {
+              "pts": [
+                0,
+                5120
+              ],
+              "ref": "vo-42d616a5fd3ed4146b5f52c3b9f876755b5e94a6a8c8d56d008ddccb713a6d04",
+              "edge": 0.0153125,
+              "hsv_total_variation": 0.006406249999999997
+            },
+            {
+              "pts": [
+                0,
+                2048
+              ],
+              "ref": "vo-a66e9119caa9930b9f1514a91e19fef0e7dd1b429433fe78a58f978ee778cbc3",
+              "edge": 0.009609375,
+              "hsv_total_variation": 0.005039062499999998
+            },
+            {
+              "pts": [
+                2048,
+                5120
+              ],
+              "ref": "vo-f556d96c0d454f54d0844a21112efee0d9dde0a0879d6dbb4e1df1738dfe86d8",
+              "edge": 0.011119791666666667,
+              "hsv_total_variation": 0.0054296875
+            }
+          ],
+          "scope": "Whole-frame coordinates; no time interpolation or spatial inference.",
+          "new_minus_old": {
+            "edge": 0.005416666666666667,
+            "hsv_total_variation": 0.004062500000000002
+          }
+        }
+      },
+      "space": {
+        "node": "investigation",
+        "mode": "space",
+        "pts": [
+          0,
+          5120
+        ],
+        "source_address_roots": [
+          {
+            "pts": 0,
+            "frame_id": "3b97d35045832e98fe5d59bd2c165cc1172e7a9215adfb94bf90386937272677:0:0:1/10240",
+            "type": "source_address"
+          },
+          {
+            "pts": 5120,
+            "frame_id": "3b97d35045832e98fe5d59bd2c165cc1172e7a9215adfb94bf90386937272677:5:5120:1/10240",
+            "type": "source_address"
+          }
+        ],
+        "scoped_calculations": [
+          {
+            "tool": "compare_object_views",
+            "result_ref": "vo-3f54d2fe44e53962b24af7f40ea57c1e49a11e61e7ef39751abdd3186b0e0ad9",
+            "domain": {
+              "pts": [
+                0,
+                5120
+              ],
+              "native_xywh": [
+                80,
+                60,
+                80,
+                60
+              ]
+            }
+          }
+        ],
+        "children": [
+          {
+            "id": "investigation/R1-dcbe80d3",
+            "start": 0,
+            "end": 0.5,
+            "bounds_pts": [
+              0,
+              5120
+            ],
+            "kind": "session_spatial",
+            "nomination_count": 0,
+            "known_original_address_count": 2,
+            "policy_hint": {
+              "policy": "S0",
+              "statuses": {
+                "gray": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "hsv": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "edge": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "clip": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                }
+              }
+            },
+            "can_request_time_refinement": true,
+            "parent_id": "investigation",
+            "children": [],
+            "physical_continuity": "unknown"
+          },
+          {
+            "id": "investigation/R2-dcbe80d3",
+            "start": 0,
+            "end": 0.5,
+            "bounds_pts": [
+              0,
+              5120
+            ],
+            "kind": "session_spatial",
+            "nomination_count": 0,
+            "known_original_address_count": 2,
+            "policy_hint": {
+              "policy": "S0",
+              "statuses": {
+                "gray": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "hsv": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "edge": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "clip": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                }
+              }
+            },
+            "can_request_time_refinement": true,
+            "parent_id": "investigation",
+            "children": [],
+            "physical_continuity": "unknown"
+          },
+          {
+            "id": "investigation/R3-dcbe80d3",
+            "start": 0,
+            "end": 0.5,
+            "bounds_pts": [
+              0,
+              5120
+            ],
+            "kind": "session_spatial",
+            "nomination_count": 0,
+            "known_original_address_count": 2,
+            "policy_hint": {
+              "policy": "S0",
+              "statuses": {
+                "gray": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "hsv": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "edge": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "clip": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                }
+              }
+            },
+            "can_request_time_refinement": true,
+            "parent_id": "investigation",
+            "children": [],
+            "physical_continuity": "unknown"
+          },
+          {
+            "id": "investigation/R4-dcbe80d3",
+            "start": 0,
+            "end": 0.5,
+            "bounds_pts": [
+              0,
+              5120
+            ],
+            "kind": "session_spatial",
+            "nomination_count": 0,
+            "known_original_address_count": 2,
+            "policy_hint": {
+              "policy": "S0",
+              "statuses": {
+                "gray": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "hsv": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "edge": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                },
+                "clip": {
+                  "state": "not_evaluated",
+                  "scope": "session_child"
+                }
+              }
+            },
+            "can_request_time_refinement": true,
+            "parent_id": "investigation",
+            "children": [],
+            "physical_continuity": "unknown"
+          }
+        ],
+        "version": 2,
+        "faults": [],
+        "internal_pixel_access_used": true,
+        "observation_images_delivered": 0,
+        "host_status": "computed",
+        "cache_hit": false,
+        "geometry": {
+          "proof": "vo-3f54d2fe44e53962b24af7f40ea57c1e49a11e61e7ef39751abdd3186b0e0ad9",
+          "state": "inspect_actual_heldout_scope"
+        }
+      }
+    },
+    "D": {
+      "catalogue": 10,
+      "guide": true,
+      "overlay": true,
+      "routeCount": 1
+    },
+    "published": {
+      "catalogue": 10,
+      "identical_native_bytes": true
+    }
+  },
+  "models": 0
+}

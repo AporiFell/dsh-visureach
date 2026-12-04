@@ -1,0 +1,62 @@
+{
+  "candidate": "VisuReach Integrated Candidate 01 (IC-01)",
+  "package": {
+    "name": "@local/dsh-video-observer",
+    "version": "0.7.0-rc.1",
+    "entry_default": "./index.js",
+    "entry_ic01": "./ic01_plugin.js",
+    "entry_mcp_stdio": "./mcp_stdio.js",
+    "license": "Apache-2.0"
+  },
+  "repositories": {
+    "EvidenWeft": {
+      "url": "https://github.com/AporiFell/EvidenWeft",
+      "branch": "integration/visureach-ic01",
+      "commit_sha": "04ba762e67653d9f7c240976332a364eb6fc52ba",
+      "license": "Apache-2.0",
+      "frozen_inputs": {
+        "stage18": "6966b1980f04a566a1e9aa407c7de8a61a8b273a",
+        "stage19": "0d82df20b56cfb677b93774154954e7bf9ba3628",
+        "cr07": "c92da96facd76a4f8a5f84da3b3780960e2957f2"
+      },
+      "python_package": "evidenweft_runtime==0.1.0"
+    },
+    "PrediLoom": {
+      "url": "https://github.com/AporiFell/PrediLoom",
+      "branch": "integration/visureach-ic01",
+      "commit_sha": "f55faec198cc1e58db686ce9d16d8aae61c3f1a3",
+      "license": "MIT",
+      "frozen_inputs": {
+        "pl04": "a69d0c2bfbd36f292172577686cfd21017431b7a"
+      },
+      "python_package": "prediloom (stdlib-only core)"
+    },
+    "EvidenWeft-Archive": {
+      "url": "https://github.com/AporiFell/EvidenWeft-Archive",
+      "branch": "integration/visureach-ic01",
+      "commit_sha": "579735fbd1f5771f0db49a7485795496cb085043",
+      "license": "Apache-2.0",
+      "frozen_inputs": {
+        "docs_pr1": "f11c0b1",
+        "cr01_pr2": "39e5d7b"
+      }
+    },
+    "dsh-visureach": {
+      "url": "https://github.com/AporiFell/dsh-visureach",
+      "branch": "integration/visureach-ic01",
+      "stage_d_code_sha": "3c8caebdbe743260cbc34e30b822dcfec5de9d41",
+      "license": "Apache-2.0",
+      "frozen_inputs": {
+        "stage18": "b049a43312c9ee799ba8263cfb1cd8ba1767e9db",
+        "stage19": "b2b67c0a24263f37cc690bda3d4c479ade2ef77b",
+        "capability_directory": "4b600cc0aa31244098024da4d2c570424f2acfec",
+        "v060_stable": "2f17ed1264834245d5c634ecf30baaf47f4996d4"
+      }
+    }
+  },
+  "merge_policy": {
+    "merged_to_main": false,
+    "formal_release_published": false,
+    "independent_audit_required": true
+  }
+}

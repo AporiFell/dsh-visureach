@@ -1,0 +1,109 @@
+{
+  "source_sha256": "3b97d35045832e98fe5d59bd2c165cc1172e7a9215adfb94bf90386937272677",
+  "time_base": "1/10240",
+  "pts": [
+    2048,
+    5120,
+    8192,
+    12288
+  ],
+  "nesting": true,
+  "repeated_and_restored_cache": true,
+  "scope_isolated": true,
+  "geometry_reference_reopened": true,
+  "original_refs": [
+    "sha256:f2da4fc192138dcd88cdc35d4f24cf5145df37c14040c70c8673adb027faeae6",
+    "sha256:14ece490030aabc0ae282262e1796410dbc2110aef5cb6241205771c9c082888"
+  ],
+  "scope_on_temporal_child": [
+    0,
+    0,
+    80,
+    60
+  ],
+  "original_png_copies": 2,
+  "explicit_observation_pts": 5120,
+  "explicit_observation_images": 2,
+  "base_control_observation_images": 1,
+  "amr_observation_images": 0,
+  "temporal_roi_scope_computed": true,
+  "base_original_matches_with_amr_disabled": true,
+  "calls": [
+    {
+      "tool": "video_open",
+      "images": 0
+    },
+    {
+      "tool": "observation_goal",
+      "images": 0
+    },
+    {
+      "tool": "amr_refine",
+      "images": 0
+    },
+    {
+      "tool": "amr_refine",
+      "images": 0
+    },
+    {
+      "tool": "amr_query",
+      "images": 0
+    },
+    {
+      "tool": "amr_refine",
+      "images": 0
+    },
+    {
+      "tool": "amr_refine",
+      "images": 0
+    },
+    {
+      "tool": "amr_refine",
+      "images": 0
+    },
+    {
+      "tool": "amr_query",
+      "images": 0
+    },
+    {
+      "tool": "amr_refine",
+      "images": 0
+    },
+    {
+      "tool": "video_open",
+      "images": 0
+    },
+    {
+      "tool": "amr_refine",
+      "images": 0
+    },
+    {
+      "tool": "evidence_detail",
+      "images": 0
+    },
+    {
+      "tool": "video_open",
+      "images": 0
+    },
+    {
+      "tool": "video_open",
+      "images": 0
+    },
+    {
+      "tool": "observation_goal",
+      "images": 0
+    },
+    {
+      "tool": "delivery_request",
+      "images": 1
+    },
+    {
+      "tool": "delivery_request",
+      "images": 1
+    },
+    {
+      "tool": "evidence_crop",
+      "images": 1
+    }
+  ]
+}
