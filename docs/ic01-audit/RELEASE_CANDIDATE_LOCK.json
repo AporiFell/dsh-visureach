@@ -1,5 +1,5 @@
 {
-  "status": "audit_paused",
+  "status": "audit_complete_bounded_pilot_ready_full_functional_parity_open",
   "baseline": {
     "VisuReach": "b687adc67cee4d014155d1125571423448eb9ce8",
     "EvidenWeft": "04ba762e67653d9f7c240976332a364eb6fc52ba",
@@ -15,12 +15,40 @@
   },
   "audit_branch": "audit/visureach-ic01",
   "observed_packages": {
-    "VisuReach": {"version":"0.7.0-rc.1","sha256":"c4a00c7760ef04a7177e43bf9fce253acd601615ae10e4c006ac91abc4dd54bb"},
-    "EvidenWeft": {"version":"0.7.0rc1","sha256":"771c44e73a9369be954a14717525bec2d317e713e7f13ccc8cce80029fb9c044"},
-    "PrediLoom": {"version":"0.4.0rc1","sha256":"f728769082aa6b83cd2bc3654c36f98d50991a60f2b09b6650ddda151bf6eaa7"},
+    "VisuReach": {
+      "version": "0.7.0-rc.1",
+      "sha256": "c4a00c7760ef04a7177e43bf9fce253acd601615ae10e4c006ac91abc4dd54bb"
+    },
+    "EvidenWeft": {
+      "version": "0.7.0rc1",
+      "sha256": "771c44e73a9369be954a14717525bec2d317e713e7f13ccc8cce80029fb9c044",
+      "clean_replay_sha256": "f384215599b942484e0726b751e0baa6215744513b171069093ff0fad2578ce3"
+    },
+    "PrediLoom": {
+      "version": "0.4.0rc1",
+      "sha256": "f728769082aa6b83cd2bc3654c36f98d50991a60f2b09b6650ddda151bf6eaa7",
+      "clean_replay_sha256": "3f08e483073f85a850134f3adc06427c4e6d3be46869637348cd4b20cf6f437f"
+    },
     "DSH": "0.2.0-rc.2",
     "DSH ToolRuntime": "0.2.0-rc.2"
   },
   "paid_model_calls": 0,
-  "released": false
+  "released": false,
+  "environment": {
+    "python": "3.12.14",
+    "node": "24.22.3",
+    "ffmpeg": "7.1.5",
+    "numpy": "2.5.5",
+    "opencv_python_headless": "5.0.0.93",
+    "pillow": "13.0.0"
+  },
+  "clean_replay_receipt": "results/clean-replay.json",
+  "unverified_or_open": [
+    "Figure 1 Stage 18 spatial sidecar",
+    "complete Stage 18 AMR in IC-01",
+    "CR-07 product entry",
+    "historical private B0",
+    "real Agent observation",
+    "Windows and desktop DSH"
+  ]
 }

@@ -14,5 +14,9 @@
     "native_png_sha256": "sha256:8b158228f04feb482fa83b13964dc2d04acdb05f6beedcfb64ebede7eff2de2e",
     "simulated_model_metadata_only": true,
     "model_turns": 0
-  }
+  },
+  "plugin_manager_install": "passed",
+  "plugin_manager_uninstall": "passed",
+  "uninstalled_manifest_entry_absent": true,
+  "uninstalled_installed_package_absent": true
 }

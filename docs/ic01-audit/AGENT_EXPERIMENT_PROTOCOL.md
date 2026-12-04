@@ -21,3 +21,16 @@
 两名独立评审先核对原片与引用，再对每条最终主张登记支持、反驳或证据不足，并评价目标是否得到完整、部分或尚不可确认的回答。再逐轮对照新事实增量、错误修正和跨帧解释。适当地保留未知计为证据边界正确。参考标签是核验材料，没有观察到图像之外的连续过程、身份或因果时不补结论。覆盖帧数、工具次数和测量正确率只作独立成本或工程指标。
 
 本审计没有运行真实模型。对当前可运行的 MCP 候选可安排有边界的预试验。宣称包含历史 Figure 1 空间侧车、真实 AMR 及 CR‑07 正式入口的完整 B/C 试验须待这些入口补齐并复核。完整 DSH 路线的进度单列。[宿主状态](REAL_HOST_STATUS.md)
+
+## 启动冻结条件
+
+从实际包启动同一 MCP stdio 入口。以下命令只启动工具服务，模型配置由实验方在客户端锁定。每次实验建立新会话。报告冷缓存与热缓存的耗时分开记录，避免共用缓存影响比较。实验驱动以相同方式开片并录入任务目标，初始告知各条件相同的源和时钟信息。
+
+```bash
+python3 docs/ic01-audit/scripts/experiment_config.py \
+  /path/to/venv/bin/python /path/to/isolated-cache /path/to/generated-configs
+node /path/to/unpacked/package/mcp_stdio.js \
+  /path/to/generated-configs/mcp-A.json /path/to/authorized-videos
+```
+
+另两臂使用 `mcp-B.json` 与 `mcp-C.json`。A 的开片摘要仍有目录长度这一聚合字段。受控开片时，三臂开片信息按相同的源哈希、时钟和可用范围向模型呈示。

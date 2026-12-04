@@ -1,0 +1,24 @@
+{
+  "matched_replay_receipts": [
+    "archive.json",
+    "parity/parity.json",
+    "figures/figure-view-audit.json",
+    "host/host-results.json"
+  ],
+  "numpy_runtime_installed": true,
+  "npm_tarball_sha256": "c4a00c7760ef04a7177e43bf9fce253acd601615ae10e4c006ac91abc4dd54bb",
+  "verified_wheels": {
+    "EvidenWeft": {
+      "archive_sha256": "f384215599b942484e0726b751e0baa6215744513b171069093ff0fad2578ce3",
+      "locked_python_source_files": 22,
+      "imported_from_clean_venv": true
+    },
+    "PrediLoom": {
+      "archive_sha256": "3f08e483073f85a850134f3adc06427c4e6d3be46869637348cd4b20cf6f437f",
+      "locked_python_source_files": 11,
+      "imported_from_clean_venv": true
+    }
+  },
+  "npm_uninstalled": true,
+  "full_dsh_installed_and_uninstalled": true
+}

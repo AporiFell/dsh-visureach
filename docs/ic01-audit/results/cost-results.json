@@ -1,0 +1,70 @@
+{
+  "source_sha256": "20a9dbaf83594b08aea4932c2c1e84b90a3eb5475c518597865800cb4d8a1732",
+  "source_frames": 83,
+  "operations": {
+    "cold_index_with_relations": {
+      "invocations": {
+        "ffmpeg:raw_rasters": 2,
+        "ffmpeg:version": 1,
+        "ffprobe:frame_clock_probe": 3,
+        "ffprobe:other_probe": 1
+      },
+      "elapsed_seconds": 13.646,
+      "bridge_json_bytes": 15493
+    },
+    "nomination_intersection": {
+      "invocations": {},
+      "elapsed_seconds": 0.257,
+      "bridge_json_bytes": 2835
+    },
+    "cold_native_weights": {
+      "invocations": {
+        "ffmpeg:raw_rasters": 1,
+        "ffprobe:frame_clock_probe": 1
+      },
+      "elapsed_seconds": 2.786,
+      "bridge_json_bytes": 7662
+    },
+    "warm_native_weights": {
+      "invocations": {},
+      "elapsed_seconds": 0.252,
+      "bridge_json_bytes": 7661
+    },
+    "warm_b": {
+      "invocations": {},
+      "elapsed_seconds": 0.28,
+      "bridge_json_bytes": 5006
+    },
+    "warm_d_roi": {
+      "invocations": {},
+      "elapsed_seconds": 0.308,
+      "bridge_json_bytes": 9746
+    },
+    "sparse_c": {
+      "invocations": {
+        "ffmpeg:sparse_rasters": 1
+      },
+      "elapsed_seconds": 0.714,
+      "bridge_json_bytes": 13146
+    },
+    "scope_enumeration": {
+      "invocations": {
+        "ffprobe:frame_clock_probe": 1
+      },
+      "elapsed_seconds": 0.488,
+      "bridge_json_bytes": 1178
+    },
+    "scope_with_dacf": {
+      "invocations": {
+        "ffmpeg:raw_rasters": 1,
+        "ffprobe:frame_clock_probe": 2
+      },
+      "elapsed_seconds": 0.707,
+      "bridge_json_bytes": 3872
+    }
+  },
+  "notes": [
+    "Counts are process invocations, not decoded GOPs or unique pixels.",
+    "Bridge bytes precede VisuReach paging; agent-facing envelope is measured in host-results.json."
+  ]
+}
