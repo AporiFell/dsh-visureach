@@ -45,7 +45,8 @@ with (args.out / "stderr.log").open("w", encoding="utf-8") as errors:
             raise RuntimeError("The mounted VisuReach entry did not emit a load marker")
         marker = json.loads(markers[-1].read_text())
         assert marker["pid"] == proc.pid
-        assert "/@local+dsh-video-observer" in marker["entry"] or "/@local/dsh-video-observer" in marker["entry"]
+        entry_norm = marker["entry"].replace("\\", "/")
+        assert "/@local+dsh-video-observer" in entry_norm or "/@local/dsh-video-observer" in entry_norm
         probe = None
         if args.probe_reference:
             deadline = time.monotonic()+55

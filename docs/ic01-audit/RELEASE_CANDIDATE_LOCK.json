@@ -1,54 +1,67 @@
 {
-  "status": "audit_complete_bounded_pilot_ready_full_functional_parity_open",
+  "status": "functional_parity_complete_frozen_for_real_agent_experiment",
   "baseline": {
-    "VisuReach": "b687adc67cee4d014155d1125571423448eb9ce8",
-    "EvidenWeft": "04ba762e67653d9f7c240976332a364eb6fc52ba",
-    "PrediLoom": "f55faec198cc1e58db686ce9d16d8aae61c3f1a3",
+    "VisuReach": "280e70b900321b93036c68ea35d0813f953c44f1",
+    "EvidenWeft": "693e7d2029efc0b8c73ff69ce701622ee1601dea",
+    "PrediLoom": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
     "EvidenWeft-Archive": "579735fbd1f5771f0db49a7485795496cb085043"
   },
   "audited_source": {
-    "VisuReach": "280e70b900321b93036c68ea35d0813f953c44f1",
-    "EvidenWeft": "693e7d2029efc0b8c73ff69ce701622ee1601dea",
+    "VisuReach_audit_base": "7cea14b16fca4d83c297754a4c84c1f16cf0c141",
+    "VisuReach_runtime_code": "40f052559b98e1179cf73f3d63b05117d7ab5e68",
+    "EvidenWeft": "f00a4b30e39160a1a323eaaa88dd73a52e2348af",
     "PrediLoom": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
     "EvidenWeft-Archive": "579735fbd1f5771f0db49a7485795496cb085043",
     "research_cr07": "c92da96facd76a4f8a5f84da3b3780960e2957f2"
   },
-  "audit_branch": "audit/visureach-ic01",
+  "parity_branch": "feat/ic01-functional-parity",
   "observed_packages": {
     "VisuReach": {
       "version": "0.7.0-rc.1",
-      "sha256": "c4a00c7760ef04a7177e43bf9fce253acd601615ae10e4c006ac91abc4dd54bb"
+      "tarball": "local-dsh-video-observer-0.7.0-rc.1.tgz",
+      "sha256": "12cbae62a3317bd9eb55ff8f4952bcb12fce16f18c485831a39217ebf02d65c8"
     },
     "EvidenWeft": {
       "version": "0.7.0rc1",
-      "sha256": "771c44e73a9369be954a14717525bec2d317e713e7f13ccc8cce80029fb9c044",
-      "clean_replay_sha256": "f384215599b942484e0726b751e0baa6215744513b171069093ff0fad2578ce3"
+      "wheel": "evidenweft_runtime-0.7.0rc1-py3-none-any.whl",
+      "sha256": "8e1f26797785839366122b6d6e8443d6906cb56c5c4cb98a408ac4ce1c570a3b"
     },
     "PrediLoom": {
       "version": "0.4.0rc1",
-      "sha256": "f728769082aa6b83cd2bc3654c36f98d50991a60f2b09b6650ddda151bf6eaa7",
-      "clean_replay_sha256": "3f08e483073f85a850134f3adc06427c4e6d3be46869637348cd4b20cf6f437f"
+      "wheel": "prediloom-0.4.0rc1-py3-none-any.whl",
+      "sha256": "62fdf4d85c3a86b65655262df56c4733f8755d16c236b1b7011c38f23ac6e5ee"
     },
-    "DSH": "0.2.0-rc.2",
-    "DSH ToolRuntime": "0.2.0-rc.2"
+    "DSH_SDK_verified": "@deepseek-ai/dsh-tools@0.2.0-rc.2, @deepseek-ai/dsh-scope@0.2.0-rc.2, @deepseek-ai/cordis@4.0.5"
+  },
+  "experiment_conditions": {
+    "A": 7,
+    "B": 38,
+    "C": 40,
+    "B_vs_C_diff": ["requirement_query", "requirement_expand"]
   },
   "paid_model_calls": 0,
   "released": false,
   "environment": {
-    "python": "3.12.14",
-    "node": "24.22.3",
-    "ffmpeg": "7.1.5",
+    "os": "Windows 11",
+    "python": "3.14.5",
+    "node": "24.19.0",
+    "dsh_primary_runtime_node": "24.21.0",
+    "ffmpeg": "9.0.2",
     "numpy": "2.5.5",
-    "opencv_python_headless": "5.0.0.93",
+    "opencv_python_headless": "5.1.0.95",
     "pillow": "13.0.0"
   },
-  "clean_replay_receipt": "results/clean-replay.json",
-  "unverified_or_open": [
-    "Figure 1 Stage 18 spatial sidecar",
-    "complete Stage 18 AMR in IC-01",
-    "CR-07 product entry",
-    "historical private B0",
-    "real Agent observation",
-    "Windows and desktop DSH"
+  "completed_parity_items": [
+    "Figure 1 Stage 18 spatial sidecar (136 addresses, PTS 1000=16, PTS 3800=6)",
+    "Complete Stage 18 AMR hierarchy, temporal/spatial/nested refinement, SQLite WAL & fallback, scope isolation, evidence_routes(amr_node_id)",
+    "CR-07 reference_sample optional product entry with explicit basis, parameters, limits",
+    "CR-05 optional retrieval sorting strategies (temporal domain, shared root, endpoints, etc.) alongside default read-only views",
+    "Semantic information-need attributes in PrediLoom IC-01 catalog and capability_catalog.json",
+    "Independent ToolRuntime SDK + Windows dsh-primary-runtime Node 24.21.0 + standard MCP stdio (A=7, B=38, C=40)"
+  ],
+  "unverified_or_external_pending": [
+    "historical private B0 17-clip dataset (absent on local disk)",
+    "full @deepseek-ai/dsh@0.2.0-rc.2 CLI npm install & Electron Desktop GUI launch",
+    "real paid-model Agent experiment runs (A vs B vs C)"
   ]
 }

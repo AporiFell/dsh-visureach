@@ -1,0 +1,437 @@
+{
+  "cr04-d-micro": {
+    "clock": 165,
+    "pts_sets_equal": {
+      "D1": true,
+      "D2": true,
+      "D3": true,
+      "D4": true,
+      "D5": true,
+      "D6": true
+    },
+    "nomination_counts_actual_vs_frozen": {
+      "D1": [
+        30,
+        30
+      ],
+      "D2": [
+        199,
+        199
+      ],
+      "D3": [
+        30,
+        30
+      ],
+      "D4": [
+        0,
+        0
+      ],
+      "D5": [
+        24,
+        24
+      ],
+      "D6": [
+        8,
+        8
+      ]
+    },
+    "predicate_values_matching": {
+      "D1": 165,
+      "D2": 165,
+      "D3": 165,
+      "D4": 165,
+      "D5": 165,
+      "D6": 165
+    },
+    "reference_mix_exact": {
+      "centers": [
+        3100,
+        7200
+      ],
+      "sequence": [
+        3100,
+        2200,
+        4700,
+        7200,
+        8200
+      ]
+    },
+    "relations": {
+      "source_sha256": "cd08ad0a803370b29585a5ac1fcad8bf1241e39de02e1e50e91ec9486e3d1933",
+      "time_base": "1/1000",
+      "raster_count": 165,
+      "unique_comparison_roots": 566,
+      "plans": {
+        "5fps": 41,
+        "10fps": 82,
+        "adjacent": 164,
+        "near": 162,
+        "long": 158
+      },
+      "stage_counts": {
+        "R0_pair_attempts": 162,
+        "E_tracking_pair_calls": 209,
+        "E_intermediate_raster_reuses": 1157,
+        "paired_direction": 650,
+        "component_label": 456,
+        "paired_edge_pass": 456,
+        "spatial_comparison_pairs": 325
+      },
+      "rows": {
+        "R1": 2498,
+        "R3": 2280,
+        "R4": 2280,
+        "R0": 658
+      },
+      "spatial_records": 1772,
+      "evolution_records": 78
+    },
+    "prior_relations": {
+      "source_sha256": "fce1ac0fd1af70e38e18be44a7c383ae28abf208f83f7a6efbf383c915664fb4",
+      "time_base": "1/1000",
+      "raster_count": 165,
+      "unique_comparison_roots": 566,
+      "plans": {
+        "5fps": 41,
+        "10fps": 82,
+        "adjacent": 164,
+        "near": 162,
+        "long": 158
+      },
+      "stage_counts": {
+        "R0_pair_attempts": 162,
+        "E_tracking_pair_calls": 209,
+        "E_intermediate_raster_reuses": 1157
+      },
+      "rows": {
+        "R1": 2498,
+        "R3": 2280,
+        "R4": 2280,
+        "R0": 658
+      },
+      "evolution_records": 78
+    },
+    "spatial_sidecar": {
+      "domains_by_pts_count": 136,
+      "pts_1000": 16,
+      "pts_3800": 6
+    },
+    "resampling_exact": {
+      "D2->D3": {
+        "first_n": 27,
+        "sparse_n": 9,
+        "unknown_n": 0
+      },
+      "D3->D2": {
+        "first_n": 9,
+        "sparse_n": 5,
+        "unknown_n": 2
+      }
+    },
+    "dacf": [
+      6950,
+      8200
+    ]
+  },
+  "cr04-d-flash": {
+    "clock": 165,
+    "pts_sets_equal": {
+      "D1": true,
+      "D2": true,
+      "D3": true,
+      "D4": true,
+      "D5": true,
+      "D6": true
+    },
+    "nomination_counts_actual_vs_frozen": {
+      "D1": [
+        197,
+        197
+      ],
+      "D2": [
+        210,
+        210
+      ],
+      "D3": [
+        197,
+        197
+      ],
+      "D4": [
+        0,
+        0
+      ],
+      "D5": [
+        54,
+        54
+      ],
+      "D6": [
+        8,
+        8
+      ]
+    },
+    "predicate_values_matching": {
+      "D1": 165,
+      "D2": 165,
+      "D3": 165,
+      "D4": 165,
+      "D5": 165,
+      "D6": 165
+    },
+    "reference_mix_exact": {
+      "centers": [
+        3000,
+        5550
+      ],
+      "sequence": [
+        3000,
+        2200,
+        4200,
+        5550,
+        6600
+      ]
+    },
+    "resampling_exact": {
+      "D2->D3": {
+        "first_n": 25,
+        "sparse_n": 24,
+        "unknown_n": 0
+      },
+      "D3->D2": {
+        "first_n": 21,
+        "sparse_n": 20,
+        "unknown_n": 0
+      }
+    },
+    "dacf": [
+      6800,
+      8200
+    ]
+  },
+  "cr04-d-parallax": {
+    "clock": 88,
+    "pts_sets_equal": {
+      "D1": true,
+      "D2": true,
+      "D3": true,
+      "D4": true,
+      "D5": true,
+      "D6": true
+    },
+    "nomination_counts_actual_vs_frozen": {
+      "D1": [
+        104,
+        104
+      ],
+      "D2": [
+        87,
+        87
+      ],
+      "D3": [
+        104,
+        104
+      ],
+      "D4": [
+        5,
+        5
+      ],
+      "D5": [
+        9,
+        9
+      ],
+      "D6": [
+        8,
+        8
+      ]
+    },
+    "predicate_values_matching": {
+      "D1": 88,
+      "D2": 88,
+      "D3": 88,
+      "D4": 88,
+      "D5": 88,
+      "D6": 88
+    },
+    "reference_mix_exact": {
+      "centers": [
+        3200,
+        7800
+      ],
+      "sequence": [
+        3200,
+        1200,
+        5000,
+        7800,
+        8700
+      ]
+    },
+    "relations": {
+      "source_sha256": "0f68147eedf3d090829f3e8c26b7389a57e36d933a29724f404d7fe003a8db2d",
+      "time_base": "1/1000",
+      "raster_count": 88,
+      "unique_comparison_roots": 257,
+      "plans": {
+        "5fps": 44,
+        "10fps": 87,
+        "adjacent": 87,
+        "near": 86,
+        "long": 84
+      },
+      "stage_counts": {
+        "R0_pair_attempts": 86,
+        "E_tracking_pair_calls": 112,
+        "E_intermediate_raster_reuses": 305,
+        "paired_direction": 342,
+        "component_label": 265,
+        "paired_edge_pass": 265,
+        "spatial_comparison_pairs": 171
+      },
+      "rows": {
+        "R1": 1460,
+        "R3": 1455,
+        "R4": 1455,
+        "R0": 195
+      },
+      "spatial_records": 4395,
+      "evolution_records": 100
+    },
+    "prior_relations": {
+      "source_sha256": "6357b92c90b9793ea34a978d678127dd9bdbbd93e6f1b02ebdf90fc264d3f05d",
+      "time_base": "1/1000",
+      "raster_count": 88,
+      "unique_comparison_roots": 257,
+      "plans": {
+        "5fps": 44,
+        "10fps": 87,
+        "adjacent": 87,
+        "near": 86,
+        "long": 84
+      },
+      "stage_counts": {
+        "R0_pair_attempts": 86,
+        "E_tracking_pair_calls": 112,
+        "E_intermediate_raster_reuses": 305
+      },
+      "rows": {
+        "R1": 1460,
+        "R3": 1454,
+        "R4": 1454,
+        "R0": 195
+      },
+      "evolution_records": 100
+    }
+  },
+  "cr04-d-boundary": {
+    "clock": 321,
+    "pts_sets_equal": {
+      "D1": true,
+      "D2": true,
+      "D3": true,
+      "D4": true,
+      "D5": true,
+      "D6": true
+    },
+    "nomination_counts_actual_vs_frozen": {
+      "D1": [
+        388,
+        388
+      ],
+      "D2": [
+        171,
+        171
+      ],
+      "D3": [
+        388,
+        388
+      ],
+      "D4": [
+        0,
+        0
+      ],
+      "D5": [
+        3,
+        3
+      ],
+      "D6": [
+        16,
+        16
+      ]
+    },
+    "predicate_values_matching": {
+      "D1": 321,
+      "D2": 321,
+      "D3": 321,
+      "D4": 321,
+      "D5": 321,
+      "D6": 321
+    },
+    "reference_mix_exact": {
+      "centers": [
+        30200,
+        5600
+      ],
+      "sequence": [
+        30200,
+        25600,
+        5600,
+        12800
+      ]
+    }
+  },
+  "cr06-h-flat-interruption": {
+    "clock": 86,
+    "pts_sets_equal": {
+      "D1": true,
+      "D2": true,
+      "D3": true,
+      "D4": true,
+      "D5": true,
+      "D6": true
+    },
+    "nomination_counts_actual_vs_frozen": {
+      "D1": [
+        34,
+        34
+      ],
+      "D2": [
+        34,
+        34
+      ],
+      "D3": [
+        34,
+        34
+      ],
+      "D4": [
+        0,
+        0
+      ],
+      "D5": [
+        0,
+        0
+      ],
+      "D6": [
+        8,
+        8
+      ]
+    },
+    "predicate_values_matching": {
+      "D1": 86,
+      "D2": 86,
+      "D3": 86,
+      "D4": 86,
+      "D5": 86,
+      "D6": 86
+    },
+    "reference_mix_exact": {
+      "centers": [
+        3214,
+        5700
+      ],
+      "sequence": [
+        3214,
+        1200,
+        5700,
+        7307
+      ]
+    }
+  }
+}

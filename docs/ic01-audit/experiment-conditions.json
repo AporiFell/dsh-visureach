@@ -12,8 +12,8 @@
   },
   "profiles": {
     "A": {"experimentCondition":"A", "kind":"time navigation and native evidence", "tested_tools":7},
-    "B": {"experimentCondition":"B", "kind":"candidate without PrediLoom", "tested_tools":35},
-    "C": {"experimentCondition":"C", "kind":"same candidate with optional PrediLoom and live weights", "tested_tools":37}
+    "B": {"experimentCondition":"B", "kind":"candidate without PrediLoom", "tested_tools":38},
+    "C": {"experimentCondition":"C", "kind":"same candidate with optional PrediLoom and live weights", "tested_tools":40}
   },
   "mcp_transport": {"entry":"video_observer_offline060/mcp_stdio.js", "disclosure":"static"},
   "model_runs_in_audit": 0

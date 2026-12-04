@@ -43,8 +43,8 @@ function mock(condition, extra={}) {
 const a = mock('A'), b = mock('B'), c = mock('C')
 assert.deepEqual(c.names.filter(k=>!['requirement_expand','requirement_query'].includes(k)),b.names)
 assert.equal(a.names.length,7)
-assert.equal(b.names.length,35)
-assert.equal(c.names.length,37)
+assert.equal(b.names.length,38)
+assert.equal(c.names.length,40)
 const sameId = 'audit-reuse-id'
 const actor = {id:sameId,session:sessions()}
 const another = {id:sameId,session:sessions()}
@@ -137,6 +137,21 @@ await assert.rejects(otherVersion.run(actor,'context_resample',{mode:'B',target_
   previous_result_ref:stages[0].result_ref}),/runtime version/i)
 
 const toolLib = name => join(sdkModules,'@deepseek-ai',name,'lib','index.js')
+const viewsCr05 = await c.run(actor,'evidence_views',{view:'all',strategy:'cr05'})
+assert.equal(viewsCr05.strategy,'cr05')
+assert.ok(viewsCr05.cr05_orders?.temporal_ranges?.count > 0)
+const refSample = await c.run(actor,'reference_sample',{dimension:'D2',max_centers:2})
+assert.equal(refSample.automatic_attachments,0)
+assert.ok(typeof refSample.generation_basis === 'string')
+const amrRoot = await c.run(actor,'amr_query',{start:0,end:20})
+assert.ok(amrRoot.items.some(n=>n.id==='source'))
+const amrRefined = await c.run(actor,'amr_refine',{node_id:'source',mode:'time',reason:'Audit host AMR temporal refinement parity.'})
+assert.equal(amrRefined.images.length,0)
+assert.equal(amrRefined.summary.children.length,2)
+assert.ok(amrRefined.summary.scoped_calculations.length > 0)
+const lmRoutes = await c.run(actor,'evidence_routes',{channel:'local_measurement',amr_node_id:amrRefined.summary.children[0].id})
+assert.equal(lmRoutes.amr_node.id,amrRefined.summary.children[0].id)
+
 const {Context} = await imp(toolLib('cordis'))
 const {ToolRuntime} = await imp(toolLib('dsh-tools'))
 const {createScope} = await imp(toolLib('dsh-scope'))
@@ -211,6 +226,9 @@ const summary = {
     progressive_bytes:Buffer.byteLength(JSON.stringify(firstWeight)),full_bytes:Buffer.byteLength(JSON.stringify(fullWeight))},
   rounds:[...stages,scoped].map(r=>({mode:r.mode,carrier:r.carrier_pts_count,n:r.selected_pts_count,
     pass:r.positive_pts_count,fail:r.failed_pts_count,unknown:r.unknown_pts_count})),
+  cr05_orders: viewsCr05.cr05_orders,
+  cr07_reference_sample: {centers: refSample.change_centers, sequence: refSample.sequence, automatic_attachments: refSample.automatic_attachments},
+  amr: {node: 'source', children: amrRefined.summary.children.length, calculations: amrRefined.summary.scoped_calculations.length, images: amrRefined.images.length},
   cross_source_cross_session_and_cross_version_rejected:true, zero_automatic_attachments:true,
 }
 await writeFile(join(out,'host-results.json'),JSON.stringify(summary,null,2)+'\n')

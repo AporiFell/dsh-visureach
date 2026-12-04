@@ -20,6 +20,6 @@ agent.ctx = createScope(ctx,agent).ctx
 await mkdir(cache,{recursive:true})
 apply(ctx,{ic01:true,disclosureMode:'dynamic',supportsDynamicRegistration:false,cacheDir:cache})
 const tools = ctx.tools.schemas(agent).map(t=>t.name).sort()
-assert.equal(tools.length,37)
-assert.ok(tools.includes('context_resample') && tools.includes('requirement_query'))
+assert.equal(tools.length,40)
+assert.ok(tools.includes('context_resample') && tools.includes('requirement_query') && tools.includes('amr_query') && tools.includes('amr_refine') && tools.includes('reference_sample'))
 console.log(JSON.stringify({sdk:'0.2.0-rc.2',registered:tools.length,static_fallback:true,tools},null,2))

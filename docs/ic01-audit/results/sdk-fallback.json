@@ -1,8 +1,10 @@
-{
+﻿{
   "sdk": "0.2.0-rc.2",
-  "registered": 37,
+  "registered": 40,
   "static_fallback": true,
   "tools": [
+    "amr_query",
+    "amr_refine",
     "amr_scope",
     "appearance_search",
     "catalog_search",
@@ -30,6 +32,7 @@
     "observation_record",
     "observation_review",
     "observer_guide",
+    "reference_sample",
     "relation_figure2",
     "requirement_expand",
     "requirement_query",

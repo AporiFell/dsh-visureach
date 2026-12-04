@@ -1,12 +1,12 @@
 {
   "package": "0.7.0-rc.1",
-  "source_sha256": "20a9dbaf83594b08aea4932c2c1e84b90a3eb5475c518597865800cb4d8a1732",
+  "source_sha256": "d4fcc572aa3a832c826f278a4356537fa1be5057a1a8b79d7061422bf2c46502",
   "time_base": "1/1000",
   "installed_entry": "index.js",
   "conditions": {
     "A": 7,
-    "B": 35,
-    "C": 37
+    "B": 38,
+    "C": 40
   },
   "sdk": {
     "actual_toolruntime": true,
@@ -16,7 +16,7 @@
   },
   "source_delivery": {
     "off_catalogue_pts": 107,
-    "native_png": "sha256:8b158228f04feb482fa83b13964dc2d04acdb05f6beedcfb64ebede7eff2de2e",
+    "native_png": "sha256:2e91cbf5f3a7cfbd159a8518f36cb3456abae9ea8ee48b896def8429c8352c55",
     "across_profiles": true,
     "across_sdk_and_mcp": true
   },
@@ -32,7 +32,7 @@
         0.8461538461538461
       ],
       "scope": {
-        "source_sha256": "20a9dbaf83594b08aea4932c2c1e84b90a3eb5475c518597865800cb4d8a1732",
+        "source_sha256": "d4fcc572aa3a832c826f278a4356537fa1be5057a1a8b79d7061422bf2c46502",
         "time_base": "1/1000",
         "pts_bounds": [
           0,
@@ -41,7 +41,7 @@
         "native_xywh": null,
         "coordinate_space": "320-wide analysis raster",
         "original_context_ids": [
-          "ef16281d6016ddffd7c7e214e92b0c3fcd77726afbafaec0e1cb3cdd7ee580bf"
+          "035729854991329b1baa252ca0cff768cfc56e5984f02a81d2c72df32a1ff747"
         ]
       },
       "source": "original_context_predicate"
@@ -57,7 +57,7 @@
         0.5
       ],
       "scope": {
-        "source_sha256": "20a9dbaf83594b08aea4932c2c1e84b90a3eb5475c518597865800cb4d8a1732",
+        "source_sha256": "d4fcc572aa3a832c826f278a4356537fa1be5057a1a8b79d7061422bf2c46502",
         "time_base": "1/1000",
         "pts_bounds": [
           0,
@@ -66,7 +66,7 @@
         "native_xywh": null,
         "coordinate_space": "320-wide analysis raster",
         "original_context_ids": [
-          "ef16281d6016ddffd7c7e214e92b0c3fcd77726afbafaec0e1cb3cdd7ee580bf"
+          "035729854991329b1baa252ca0cff768cfc56e5984f02a81d2c72df32a1ff747"
         ]
       },
       "source": "original_context_predicate"
@@ -82,7 +82,7 @@
         1
       ],
       "scope": {
-        "source_sha256": "20a9dbaf83594b08aea4932c2c1e84b90a3eb5475c518597865800cb4d8a1732",
+        "source_sha256": "d4fcc572aa3a832c826f278a4356537fa1be5057a1a8b79d7061422bf2c46502",
         "time_base": "1/1000",
         "pts_bounds": [
           0,
@@ -91,15 +91,15 @@
         "native_xywh": null,
         "coordinate_space": "320-wide analysis raster",
         "original_context_ids": [
-          "ef16281d6016ddffd7c7e214e92b0c3fcd77726afbafaec0e1cb3cdd7ee580bf"
+          "035729854991329b1baa252ca0cff768cfc56e5984f02a81d2c72df32a1ff747"
         ]
       },
       "source": "original_context_predicate"
     },
     "cold": false,
     "warm": true,
-    "progressive_bytes": 9748,
-    "full_bytes": 12065
+    "progressive_bytes": 13360,
+    "full_bytes": 15894
   },
   "rounds": [
     {
@@ -135,6 +135,76 @@
       "unknown": 17
     }
   ],
+  "cr05_orders": {
+    "time": {
+      "count": 26,
+      "first": [
+        0,
+        8207
+      ]
+    },
+    "dimension": {
+      "count": 26,
+      "first": [
+        2314,
+        0
+      ]
+    },
+    "temporal_ranges": {
+      "count": 26,
+      "first": [
+        0,
+        2314
+      ]
+    },
+    "spatial": {
+      "count": 20,
+      "first": [
+        2314,
+        2807
+      ]
+    },
+    "common_root": {
+      "count": 20,
+      "first": [
+        2314,
+        2400
+      ]
+    },
+    "endpoints": {
+      "count": 20,
+      "first": [
+        2700,
+        2400
+      ]
+    },
+    "combined": {
+      "count": 26,
+      "first": [
+        0,
+        2314
+      ]
+    }
+  },
+  "cr07_reference_sample": {
+    "centers": [
+      2614,
+      5400
+    ],
+    "sequence": [
+      2614,
+      1200,
+      5400,
+      7007
+    ],
+    "automatic_attachments": 0
+  },
+  "amr": {
+    "node": "source",
+    "children": 2,
+    "calculations": 3,
+    "images": 0
+  },
   "cross_source_cross_session_and_cross_version_rejected": true,
   "zero_automatic_attachments": true
 }

@@ -41,6 +41,7 @@ const opened = await candidate('video_open',{path:task.source})
 assert.equal(opened.video_sha256,task.source_sha256)
 await candidate('observation_goal',{goal:'Compare apparent motion and local context on the native clock.'})
 const views = await candidate('evidence_views',{view:'all'})
+const viewsCr05 = await candidate('evidence_views',{view:'time',strategy:'cr05_time'})
 const readPaged = async (ref,path) => {
   let cursor=0, values=[]
   do {
@@ -52,6 +53,7 @@ const readPaged = async (ref,path) => {
 }
 const actualTime = await readPaged(views.result_ref,['views','time','catalog_pts'])
 const actualSampled = await readPaged(views.result_ref,['views','time','sampled_pts'])
+const actualCr05Time = await readPaged(viewsCr05.result_ref,['ordered_pts'])
 const selected = [1000,3800].filter(p=>catalogue.frames.some(r=>r.pts===p))
 assert.ok(selected.length > 0)
 const figures = []
@@ -80,6 +82,8 @@ const member = xs => xs.slice().sort((a,b)=>a-b)
 const row = {source_sha256:opened.video_sha256,time_base:opened.time_base,images_via_metadata:0,
   native_off_catalogue_pts:check, native_png_hash:frozenPng[check],
   views:{frozen_time_order:originalViews.raw.time,actual_time_order:actualTime,
+    cr05_optional_time_order:actualCr05Time,
+    cr05_optional_exact_time_order:JSON.stringify(originalViews.raw.time)===JSON.stringify(actualCr05Time),
     time_membership_equal:JSON.stringify(member(originalViews.raw.time))===JSON.stringify(member(actualTime)),
     exact_time_order:JSON.stringify(originalViews.raw.time)===JSON.stringify(actualTime),
     full_clock_entries:actualSampled.length, native_scoped_summary:views.views.combined},

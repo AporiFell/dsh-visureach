@@ -1,6 +1,6 @@
 # 能力状态与工具目录（CAPABILITY_STATUS）
 
-本清单以真实代码实现与 `mcp_stdio.js` (`tools/list`) 实测结果为依据，区分 **稳定正式能力（`stable`）** 与 **可选实验能力（`experimental`，尚待真实 Agent 长程理解验证）**，并列出全部 37 个集成工具及其适用条件。
+本清单以真实代码实现、`host.mjs` 与 `mcp_stdio.js` (`tools/list`) 实测结果为依据，区分 **稳定正式能力（`stable`）** 与 **可选实验能力（`experimental`，尚待真实 Agent 长程理解验证）**，并列出全部 40 个集成工具（A 臂 7、B 臂 38、C 臂 40）及其适用条件。
 
 ## 1. `evidenweft_runtime` 核心算法能力状态（来自 `evidenweft_runtime capabilities`）
 
@@ -12,17 +12,17 @@
 | `r3_coherent_group` | `stable` | 否 | CR-02 LK/SIFT 运动连贯分组聚类与图像平面相对运动；物理对象身份保持 `unknown`。 |
 | `r4_validated_reference` | `stable` | 否 | CR-02 留出验证背景参照补偿；不满足覆/误门槛时保持未解并保留图像平面回退。 |
 | `e_discrete_evolution` | `stable` | 否 | CR-03 共享真实 PTS 下由中间帧像素/点见证的离散关系演化；未观测中间连续性保留 `unknown`。 |
-| `figure1_figure2_links` | `stable` | 否 | 绑定同源时钟的 Figure 1/Figure 2 测量联系与目录/路线序列化，元数据绝不自动附图。 |
+| `figure1_figure2_links` | `stable` | 否 | 绑定同源时钟的 Figure 1 Stage 18 空间侧车（`SpatialStudy`/`domains_by_pts`）与 Figure 2 测量联系，元数据绝不自动附图。 |
 | `context_resampling` | `stable` | 否 | CR-06 跨维、`max_gap_s` 稀疏重算及原片范围重测，保留 A 上下文、`None` 未知态与回退入口。 |
-| `multi_view_projection` | `stable` | 否 | CR-05 只读多视图索引投影（8 种视图含 `all`/`combined`），零图像成本。 |
-| `amr_scope_refinement` | `stable` | 否 | 时间/空间/嵌套 AMR 作用域细化，保留源 PTS 边界与零自动附图。 |
+| `multi_view_projection` | `stable` | 否 | CR-05 只读多视图索引投影（含 `default` 及显式可选 `strategy='cr05_*'` 历史排序），零图像成本。 |
+| `amr_scope_refinement` | `stable` | 否 | 完整 Stage 18 AMR 层次树（`amr_query` / `amr_refine` / `amr_scope` / `evidence_routes(amr_node_id)`），含时间/空间/嵌套细化、子范围实测、SQLite WAL 持久化、作用域隔离与内存回退，零自动附图。 |
 | `dacf_gap_advisor` | **`experimental`** | **是** | DACF 累积 MAD 盲区间建议，易受显著干扰物影响或漏掉极短瞬变；仅作可选建议，不得强制执行。 |
 | `dynamic_weight_ranking` | **`experimental`** | **是** | CR-06/CR-07 去重独立根动态权重与强 Kleene 三值合成（`n=0 -> None`）；不修改理论匹配真值。 |
-| `separated_reference_mix` | **`experimental`** | **是** | CR-07 围绕变化中心的分离前后对照取样；仅在合成 VFR 夹具上验证过策略等价性。 |
+| `separated_reference_mix` | **`experimental`** | **是** | CR-07 围绕变化中心的分离前后对照取样（已接入可选 `reference_sample` 入口）；尚待真实 Agent 长程理解验证。 |
 
-## 2. 全部 37 个实际工具清单与适用条件（实测于 `mcp_stdio.js` `tools/list`）
+## 2. 全部 40 个实际工具清单与适用条件（实测于 `mcp_stdio.js` `tools/list` & `host.mjs`）
 
-所有工具在动态模式下初始注册 10 个核心自主工具（标 `*`），其余 27 个经 `observer_guide` 按需解锁；静态回退与 `mcp_stdio.js` 直接注册全部 37 个。
+动态模式下初始注册 10 个核心自主工具（标 `*`），其余 30 个经 `observer_guide` 按需解锁；静态回退与 `mcp_stdio.js` (Condition C) 直接注册全部 40 个（Condition B 注册 38 个，仅不含 `requirement_query` 与 `requirement_expand`；Condition A 注册 7 个）。
 
 | # | 工具名 | 必填参数 | 交付图像 | 适用条件与行为约束 |
 |---|---|---|---|---|
@@ -60,8 +60,11 @@
 | 32 | `observation_review` | `[]` | 否 | 审查修订历史、上游依赖链、下游受影响项及争议冲突；支持校验 `final_claims` 引用类型与同源根。 |
 | 33 | `evidence_routes` | `[]` | 否 | 按时间、锚点 PTS、跳数、根、候选或渠道查询关联证据路由（包含 IC-01 `routes.json` 局部关系与演化路线）。 |
 | 34 | `external_source` | `tool, purpose, supports` | 否 | 登记外部命令行/数值计算产物并明确其支撑边界（如像素哈希不能证明物理因果或动作）。 |
-| 35 | `evidence_views` | `[]` | 否 | *(IC-01 新增)* 投影只读证据视图（`time`/`dimension`/`temporal_ranges`/`spatial`/`common_root`/`endpoints`/`evolution_orders`/`combined`/`all`）。 |
-| 36 | `context_resample` | `target_dimension` | 否 | *(IC-01 新增)* 在观察 A（`context_pts`/`bounds_pts`/`source_dimension`）上对 `target_dimension` 做跨维或稀疏（`max_gap_s`）重测并保留回退。 |
-| 37 | `amr_scope` | `bounds_pts` | 否 | *(IC-01 新增)* 在 `[lo_pts, hi_pts]` 与可选 `roi` 上执行 `time`/`space`/`nested` AMR 范围细化并可附带 `experimental` DACF 盲区间建议。 |
+| 35 | `evidence_views` | `[]` | 否 | *(IC-01)* 投影只读证据视图，支持 `strategy='default'` 或显式可选 `cr05` / `cr05_time` / `cr05_temporal_domain` / `cr05_common_root` / `cr05_endpoints` 等排序策略。 |
+| 36 | `reference_sample` | `[]` | 否 | *(IC-01 新增，CR-07 可选入口)* 选取峰变化中心及前后分离的非变化参照 PTS，返回 `generation_basis`、`parameters`、`limits` 与零自动附图。 |
+| 37 | `context_resample` | `target_dimension` | 否 | *(IC-01)* 在观察 A（`context_pts`/`bounds_pts`/`source_dimension`/`previous_result_ref`）上对 `target_dimension` 做跨维或稀疏（`max_gap_s`）重测并保留回退。 |
+| 38 | `amr_query` | `[]` | 否 | *(IC-01 新增，Stage 18 AMR)* 按时间范围或 `node_id` 查询会话隔离的 AMR 层次树节点、已知源地址、`stops` 及可选 `wave`/`links`/`proof`/`guide`。 |
+| 39 | `amr_refine` | `node_id, mode, reason` | 否 | *(IC-01 新增，Stage 18 AMR)* 在节点下执行时间二分、空间四分或嵌套细化，真实调用 `visual_compare` / `compare_object_views` 产生 `result_ref` 与 SQLite 持久化记录（0 附图）。 |
+| 40 | `amr_scope` | `bounds_pts` | 否 | *(IC-01)* 关联或创建 `[lo_pts, hi_pts]` 与可选 `roi` 的 AMR 节点，可附带 `experimental` DACF 盲区间建议及可选即时测量。 |
 
-> 完整 MCP `tools/list` 原始签名日志见 [mcp_tools_37.txt](logs/mcp_tools_37.txt)（共 37 个工具）。
+> 真实 ToolRuntime 静态回退 40 工具实测收据见 [sdk-fallback.json](../ic01-audit/results/sdk-fallback.json)，A/B/C（7/38/40）宿主实测收据见 [host-results.json](../ic01-audit/results/host-results.json)。

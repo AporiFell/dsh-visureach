@@ -29,13 +29,15 @@ and tool receipt. Semantic support for a claim can be checked from those images.
 | `frame_ocr` / `video_text_search` | Check OCR at an exact PTS and query timed embedded subtitles or optional local ASR. | no |
 | `observation_record` / `claim_verify` | Append a finding or revision and validate cited images by fresh original-video decode. | no |
 | `evidence_crop` | Produce a labelled crop/zoom derived from a previously delivered original. | derived only |
-| `requirement_query` / `requirement_expand` | *(IC-01, optional)* Query structured PrediLoom observation requirements across attributes & dynamic evidence weights (`progressive` or `full`). | no |
-| `evidence_views` | *(IC-01)* Read-only multi-view projection (`by_time`, `by_dimension`, `by_interval`, `by_space`, `common_root`, `by_endpoint`, `combined`). | no |
-| `context_resample` | *(IC-01)* Sparse/cross-dimension resampling anchored to an observation context A while keeping fallback state. | no |
-| `amr_scope` | *(IC-01)* Local temporal/spatial/nested AMR refinement with explicit DACF (`experimental`) advisory. | no |
+| `requirement_query` / `requirement_expand` | *(IC-01, optional)* Query structured PrediLoom observation requirements across attributes (including info-need attributes) & dynamic evidence weights (`progressive` or `full`). | no |
+| `evidence_views` | *(IC-01)* Read-only multi-view projection (`time`, `dimension`, `temporal_ranges`, `spatial`, `common_root`, `endpoints`, `evolution_orders`, `combined`, `all`) plus optional CR-05 `strategy` (`cr05_*`). | no |
+| `reference_sample` | *(IC-01, optional CR-07)* Select peak positive change centers and nearby non-positive before/after reference PTS with documented basis, parameters, and limits. | no |
+| `context_resample` | *(IC-01)* Sparse/cross-dimension resampling anchored to an observation context via `previous_result_ref` while keeping fallback state. | no |
+| `amr_query` / `amr_refine` | *(IC-01)* Query session-isolated Stage 18 AMR hierarchy, run temporal/spatial/nested child measurements (`visual_compare`/`compare_object_views`), persist in SQLite WAL (with memory fallback), and join via `evidence_routes(amr_node_id)`. | no |
+| `amr_scope` | *(IC-01)* Attach an AMR scope node over `[lo_pts, hi_pts]` & optional `roi`, optionally attach `experimental` DACF gap advice, and optionally execute child refinement. | no |
 
 The first image of a session requires a recorded purpose; both image tools
-refuse until `observation_goal` has been set. When loaded via `./ic01` (`ic01_plugin.js`) or `mcp_stdio.js`, `ic01: true` and `frameLimit: 0` are active by default, `PrediLoom` requirement forms remain completely optional, and `disclosureMode: "dynamic"` falls back cleanly to static 37-tool registration whenever `ScopedLayers` is unavailable.
+refuse until `observation_goal` has been set. When loaded via `./ic01` (`ic01_plugin.js`) or `mcp_stdio.js`, `ic01: true` and `frameLimit: 0` are active by default, `PrediLoom` requirement forms remain completely optional, Condition B exposes `38` tools and Condition C exposes `40` tools (differing only by `requirement_query` and `requirement_expand`), and `disclosureMode: "dynamic"` starts with `10` core tools and falls back cleanly to static `40`-tool registration whenever `ScopedLayers` is unavailable.
 
 Install from this directory (or an `npm pack` `.tgz` bundle) with **Plugins** > **Add plugin**, or through `plugin_manager` `install_bundle`. Ensure `evidenweft_runtime` and `prediloom` are installed in the Python environment or reachable via `EVIDENWEFT_PATH` / `PREDILOOM_PATH` (or sibling checkouts). See `docs/DETAIL.md` and `../docs/ic01/AGENT_USER_GUIDE.md` for full behaviour and install/uninstall steps.
 

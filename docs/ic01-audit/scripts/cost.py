@@ -21,23 +21,30 @@ for exe in ("ffmpeg", "ffprobe"):
     original = shutil.which(exe)
     if not original:
         raise RuntimeError(f"Required decoder is unavailable: {exe}")
-    wrapper = bin_dir / exe
-    wrapper.write_text(
-        "#!" + sys.executable + "\n"
+    py_wrapper = bin_dir / f"_{exe}_trace.py"
+    py_wrapper.write_text(
         "from pathlib import Path\n"
-        "import json,os,sys\n"
+        "import json,os,subprocess,sys\n"
         f"exe={exe!r}; target={original!r}\n"
         "args=sys.argv[1:]\n"
         "phase = ('version' if '-version' in args else "
         "('frame_clock_probe' if '-show_frames' in args else 'other_probe') if exe=='ffprobe' else "
-        "'sparse_rasters' if '-filter_script:v' in args else "
+        "'sparse_rasters' if any(a.startswith('select=') for a in args) or '-filter_script:v' in args else "
         "'raw_rasters' if 'rawvideo' in args else 'other_decode')\n"
         "with Path(os.environ['IC01_DECODER_TRACE']).open('a',encoding='utf-8') as f:\n"
         "    f.write(json.dumps({'decoder':exe,'phase':phase})+'\\n')\n"
+        "if os.name == 'nt':\n"
+        "    raise SystemExit(subprocess.call([target, *args]))\n"
         "os.execv(target,[target,*args])\n",
         encoding="utf-8",
     )
-    wrapper.chmod(0o755)
+    if os.name == "nt":
+        wrapper = bin_dir / f"{exe}.cmd"
+        wrapper.write_text(f'@echo off\r\n"{sys.executable}" -B "{py_wrapper}" %*\r\n', encoding="utf-8")
+    else:
+        wrapper = bin_dir / exe
+        wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" -B "{py_wrapper}" "$@"\n', encoding="utf-8")
+        wrapper.chmod(0o755)
 env = os.environ | {"PATH":str(bin_dir.absolute()) + os.pathsep + os.environ["PATH"],
                     "IC01_DECODER_TRACE":str(trace.absolute())}
 for name in ("EVIDENWEFT_PATH", "PREDILOOM_PATH", "PYTHONPATH"):
