@@ -53,7 +53,7 @@ function session(exec) {
 }
 export const ic01ScopeId = (exec) => session(exec).id
 
-export function installIc01Tools(tool, config, { bindingFor, assertSource, runPython }) {
+export function installIc01Tools(tool, config, { bindingFor, assertSource, amr = null, runPython }) {
   async function source(exec) {
     let b
     try {
@@ -239,13 +239,15 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, runPy
 
   tool(
     'amr_scope',
-    'Enumerate exact source candidates within time/space bounds. Optional experimental DACF range advice. This entry does not execute Stage 18 AMR child measurements and delivers no images.',
+    'Scope or attach an AMR tree node over time/space bounds with optional experimental DACF gap advice, and optionally trigger child refinement.',
     {
       bounds_pts: { type: 'array', items: { type: 'integer' }, description: 'Two integer source PTS [lo_pts, hi_pts].' },
       roi: { type: 'array', items: { type: 'integer' }, description: 'Optional native [x, y, width, height].' },
       level: { type: 'string', enum: ['time', 'space', 'nested'] },
       scope_id: { type: 'string' },
       include_dacf_advisory: { type: 'boolean', description: 'Include experimental DACF cumulative-MAD gap proposal.' },
+      execute_measurement: { type: 'boolean', description: 'Execute real child AMR refinement measurement inside the scoped node (0 images).' },
+      reason: { type: 'string', description: 'Observation purpose when execute_measurement is true.' },
     },
     ['bounds_pts'],
     async (exec, args = {}) => {
@@ -266,26 +268,75 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, runPy
         },
         exec.signal,
       )
+      let amrNodeId = null
+      let refinement = null
+      if (amr) {
+        const attached = await amr.ensureScopeNode(exec, {
+          bounds_pts: args.bounds_pts,
+          roi: args.roi ?? null,
+          scope_id: args.scope_id ?? null,
+        })
+        amrNodeId = attached.node.id
+        if (args.execute_measurement) {
+          const levelMode = args.level === 'space' ? 'space' : 'time'
+          refinement = await amr.refineNode(exec, {
+            node_id: amrNodeId,
+            mode: levelMode,
+            ...(levelMode === 'space' ? { native_xywh: args.roi, pts: args.bounds_pts } : {}),
+            reason: args.reason || 'Scoped AMR child measurement from amr_scope.',
+          })
+          if (args.level === 'nested' && args.roi && refinement.summary?.children?.[0]?.id) {
+            const nestedChild = await amr.refineNode(exec, {
+              node_id: refinement.summary.children[0].id,
+              mode: 'space',
+              native_xywh: args.roi,
+              pts: args.bounds_pts,
+              reason: args.reason || 'Nested spatial refinement inside scoped AMR time child.',
+            })
+            refinement = { temporal: refinement.summary, nested_spatial: nestedChild.summary }
+          }
+        }
+      }
       await b.ledger.append({
         at: new Date().toISOString(),
         event: 'amr_scope',
         video_sha256: b.manifest.video_sha256,
         bounds_pts: args.bounds_pts,
         level: args.level ?? 'time',
+        amr_node_id: amrNodeId,
         automatic_attachments: 0,
       })
       const result_ref = await saveResult(b, 'ic01_scope', {
-        ...res, session_scope: ic01ScopeId(exec), data_version: binding.data_version,
+        ...res,
+        amr_node_id: amrNodeId,
+        ...(refinement ? { refinement } : {}),
+        session_scope: ic01ScopeId(exec),
+        data_version: binding.data_version,
       })
       const {candidate_frames, candidate_pts, ...scope} = res.amr
-      return {result_ref, amr: {...scope, candidate_pts: candidate_pts.slice(0, 32),
-        candidate_count: candidate_pts.length, measurement_status: 'scope_enumerated'},
-        ...(res.dacf_advisory ? {dacf_advisory: {
-          status: res.dacf_advisory.status, scope_bounds_pts: res.dacf_advisory.scope_bounds_pts,
-          native_roi: res.dacf_advisory.native_roi, advisory_only: true,
-        }} : {})}
+      return {
+        result_ref,
+        amr: {
+          ...scope,
+          candidate_pts: candidate_pts.slice(0, 32),
+          candidate_count: candidate_pts.length,
+          ...(amrNodeId ? { amr_node_id: amrNodeId } : {}),
+          measurement_status: refinement ? 'measured_with_child_nodes' : 'scope_registered_use_amr_refine',
+        },
+        ...(refinement ? { refinement } : {}),
+        ...(res.dacf_advisory ? {
+          dacf_advisory: {
+            status: res.dacf_advisory.status,
+            scope_bounds_pts: res.dacf_advisory.scope_bounds_pts,
+            native_roi: res.dacf_advisory.native_roi,
+            advisory_only: true,
+          },
+        } : {}),
+      }
     },
   )
+
+  if (amr) amr.installTools(tool)
 
   return plainOutput
 }

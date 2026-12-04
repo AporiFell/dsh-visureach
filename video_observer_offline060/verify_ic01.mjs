@@ -250,6 +250,9 @@ assert.ok(dynHost.visible(agentA).has('evidence_routes'))
 assert.ok(dynHost.visible(agentA).has('relation_figure2'))
 const expScope = await dynHost.call(agentA, 'observer_guide', { capability: 'scope_refinement' })
 assert.ok(dynHost.visible(agentA).has('amr_scope'))
+assert.ok(dynHost.visible(agentA).has('amr_query'))
+assert.ok(dynHost.visible(agentA).has('amr_refine'))
+assert.ok(!dynHost.visible(agentB).has('amr_refine'), 'Session B must remain isolated')
 const expLedger = await dynHost.call(agentA, 'observer_guide', { capability: 'observation_ledger' })
 assert.ok(dynHost.visible(agentA).has('observation_record'))
 assert.ok(dynHost.visible(agentA).has('claim_verify'))
@@ -324,8 +327,66 @@ const amrRes = await dynHost.call(agentA, 'amr_scope', {
   include_dacf_advisory: true,
 })
 assert.equal(amrRes.amr.automatic_attachments, 0)
+assert.ok(amrRes.amr.amr_node_id)
 assert.equal(amrRes.dacf_advisory.status, 'experimental')
-assert.equal(attachments.length, attachBeforeResample, 'context_resample & amr_scope must attach 0 images')
+
+// Complete Stage 18 AMR hierarchy: query -> time refine -> nested space refine -> evidence_routes(amr_node_id) -> cache & isolation
+const amrGuide = await dynHost.call(agentA, 'amr_query', { detail: 'guide' })
+assert.ok(amrGuide.purpose.includes('does not deliver an image'))
+const amrList = await dynHost.call(agentA, 'amr_query', { start: 0, end: 2 })
+assert.ok(amrList.items.some((n) => n.id === 'source'))
+const amrSourceProof = await dynHost.call(agentA, 'amr_query', { node_id: 'source', detail: 'proof' })
+assert.ok(amrSourceProof.proof.anchor_and_signal.sampled_frames === 18)
+
+const amrTime1 = await dynHost.call(agentA, 'amr_refine', {
+  node_id: 'source',
+  mode: 'time',
+  reason: 'Bisect source clock for sub-range comparison without images.',
+})
+assert.equal(amrTime1.images.length, 0)
+assert.equal(amrTime1.summary.children.length, 2)
+assert.equal(amrTime1.summary.scoped_calculations.length, 3)
+assert.equal(amrTime1.summary.cache_hit, false)
+
+const amrTimeCached = await dynHost.call(agentA, 'amr_refine', {
+  node_id: 'source',
+  mode: 'time',
+  reason: 'Repeat identical refinement to verify cache reuse.',
+})
+assert.equal(amrTimeCached.summary.cache_hit, true)
+
+const tChild = amrTime1.summary.children[0]
+const amrNestedSpace = await dynHost.call(agentA, 'amr_refine', {
+  node_id: tChild.id,
+  mode: 'space',
+  pts: tChild.bounds_pts,
+  native_xywh: [40, 40, 80, 60],
+  reason: 'Nested spatial quadrant refinement inside temporal child node.',
+})
+assert.equal(amrNestedSpace.images.length, 0)
+assert.equal(amrNestedSpace.summary.children.length, 4)
+assert.equal(amrNestedSpace.summary.scoped_calculations.length, 1)
+
+const routesAmr = await dynHost.call(agentA, 'evidence_routes', { amr_node_id: tChild.id, page_size: 8 })
+assert.equal(routesAmr.amr_node.id, tChild.id)
+assert.ok(Array.isArray(routesAmr.known_calculation_refs))
+
+// Cross-scope isolation: agentB must not see agentA's persisted AMR nodes!
+await dynHost.call(agentB, 'video_open', { path: videoPath })
+await dynHost.call(agentB, 'observer_guide', { capability: 'scope_refinement' })
+await assert.rejects(dynHost.call(agentB, 'amr_query', { node_id: tChild.id }), /UNKNOWN_NODE/)
+
+// Persistence & replay: a fresh session for the same agent id restores SQLite tree and hits cache!
+const agentARestart = dynHost.makeAgent('e2e-agent-A')
+await dynHost.call(agentARestart, 'video_open', { path: videoPath })
+await dynHost.call(agentARestart, 'observer_guide', { capability: 'scope_refinement' })
+const amrReplay = await dynHost.call(agentARestart, 'amr_refine', {
+  node_id: 'source',
+  mode: 'time',
+  reason: 'Verify SQLite replay after session restart.',
+})
+assert.equal(amrReplay.summary.cache_hit, true)
+assert.equal(attachments.length, attachBeforeResample, 'context_resample & AMR tools must attach 0 images')
 
 // Step 7: Obtain new original evidence via source_resample & record observation + claim verify + evidence_list
 const resampledImg = await dynHost.call(agentA, 'source_resample', {
@@ -371,11 +432,18 @@ applyIc01(staticHost.ctx, {
   processLocks: false,
   disclosureMode: 'dynamic',
   supportsDynamicRegistration: false,
+  amrJournal: false,
 })
 const staticAgent = staticHost.makeAgent('static-fallback')
-assert.equal(staticHost.visible(staticAgent).size, 37, 'Static fallback must register all 37 IC-01 tools upfront')
+assert.equal(staticHost.visible(staticAgent).size, 39, 'Static fallback must register all 39 IC-01 tools upfront')
 const reopened = await staticHost.call(staticAgent, 'video_open', { path: videoPath })
 assert.equal(reopened.reused_index, true, 'Reopening same video with same params must reuse cache')
+const [conc1, conc2] = await Promise.all([
+  staticHost.call(staticAgent, 'amr_refine', { node_id: 'source', mode: 'time', reason: 'Concurrent dedupe & memory fallback check 1' }),
+  staticHost.call(staticAgent, 'amr_refine', { node_id: 'source', mode: 'time', reason: 'Concurrent dedupe & memory fallback check 2' }),
+])
+assert.equal(conc1.summary.journal_mode, 'memory_fallback')
+assert.deepEqual(conc1.summary.children.map((c) => c.id), conc2.summary.children.map((c) => c.id))
 
 // Independent dimension disable check (D1 disabled)
 const noD1Host = createScopedHost()
@@ -423,7 +491,7 @@ const mcpProc = spawnSync('node', [join(HERE, 'mcp_stdio.js'), mcpCfgPath, out],
 assert.equal(mcpProc.status, 0, mcpProc.stderr)
 const mcpResponses = mcpProc.stdout.trim().split('\n').map((l) => JSON.parse(l))
 assert.equal(mcpResponses[0].result.serverInfo.version, '0.7.0-ic01')
-assert.equal(mcpResponses[1].result.tools.length, 37)
+assert.equal(mcpResponses[1].result.tools.length, 39)
 const mcpReqData = JSON.parse(mcpResponses[2].result.content[0].text)
 assert.equal(mcpReqData.mode, 'progressive')
 assert.ok(mcpReqData.compatible.length >= 2)

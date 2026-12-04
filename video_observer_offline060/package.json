@@ -14,6 +14,8 @@
     "index.js",
     "ic01_plugin.js",
     "ic01_tools.js",
+    "amr_journal.js",
+    "amr_runtime.js",
     "integration.js",
     "journal.js",
     "proof.js",

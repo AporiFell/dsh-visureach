@@ -20,6 +20,7 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { installExtensions } from './integration.js'
 import { ic01ScopeId, installIc01Tools, runBridge } from './ic01_tools.js'
+import { createAmrRuntime } from './amr_runtime.js'
 import { apply as applyIc01 } from './ic01_plugin.js'
 import { journal } from './journal.js'
 import { processLocksAvailable, withProcessLock } from './process_lock.js'
@@ -736,7 +737,16 @@ const imageArraySchema = {
 
 export function apply(ctx, config = {}) {
   if (config.ic01 === true && !config._ic01Registration) return applyIc01(ctx, config)
-  const register = registerGuided(ctx, config.guide !== false, OVERVIEW, config)
+  const baseRegister = registerGuided(ctx, config.guide !== false, OVERVIEW, config)
+  const toolRegistry = new Map()
+  const amr = config.ic01 === true && config.experimentCondition !== 'A' && config.amrEnabled !== false
+    ? createAmrRuntime(config, { cacheRoot: () => cacheRoot(config), bindingFor, assertSource, toolRegistry })
+    : null
+  const register = (tool) => {
+    const finalTool = amr ? amr.wrapTool(tool) : tool
+    toolRegistry.set(finalTool.name, finalTool)
+    return baseRegister(finalTool)
+  }
   ctx.effect(() => {
     const folder = join(cacheRoot(config), 'runtime-loads')
     const marker = { version: '0.6.0', entry: fileURLToPath(import.meta.url), pid: process.pid, processLocksAvailable,
@@ -776,6 +786,7 @@ export function apply(ctx, config = {}) {
       {
         bindingFor,
         assertSource,
+        amr,
         runPython: (argv, signal) => run(resolvePython(config), argv, signal, HERE, config.ffmpegPath),
       },
     )
