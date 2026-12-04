@@ -295,7 +295,7 @@ def handle_operation(operation: str, req: dict) -> dict:
         )
         rel_receipt = None
         if req.get("compute_relations", True):
-            enabled_rel = tuple(req.get("enabled_relations", ("R0", "R3", "R4", "E")))
+            enabled_rel = tuple(req.get("enabled_relations", ("R0", "R3", "R4", "E", "spatial")))
             if enabled_rel:
                 rel_receipt = compute_relations(
                     req["video"],

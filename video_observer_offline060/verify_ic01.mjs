@@ -247,16 +247,53 @@ assert.ok(typeof waveRes.matched === 'number')
 
 const expRel = await dynHost.call(agentA, 'observer_guide', { capability: 'spatial_relation_evidence' })
 assert.ok(dynHost.visible(agentA).has('evidence_routes'))
+assert.ok(dynHost.visible(agentA).has('relation_figure2'))
 const expScope = await dynHost.call(agentA, 'observer_guide', { capability: 'scope_refinement' })
 assert.ok(dynHost.visible(agentA).has('amr_scope'))
 const expLedger = await dynHost.call(agentA, 'observer_guide', { capability: 'observation_ledger' })
 assert.ok(dynHost.visible(agentA).has('observation_record'))
 assert.ok(dynHost.visible(agentA).has('claim_verify'))
 
-// Step 5: Read-only multi-view projection & relation routes (zero images!)
+// Step 5: Read-only multi-view projection, Figure 1 spatial sidecar & relation routes (zero images!)
 const viewsRes = await dynHost.call(agentA, 'evidence_views', { view: 'all' })
 assert.equal(viewsRes.image_cost, 0)
 assert.ok(viewsRes.views.combined.endpoint_routes > 0)
+
+const routesMeas = await dynHost.call(agentA, 'evidence_routes', { channel: 'local_measurement', page_size: 10 })
+assert.ok(routesMeas.items.length > 0, 'Expected live local_measurement spatial sidecar routes on synthetic video')
+assert.ok(typeof routesMeas.items[0].measurement?.kind === 'string')
+assert.ok(routesMeas.items[0].roots?.length > 0)
+const targetPtsDetail = await dynHost.call(agentA, 'evidence_detail', {
+  result_ref: routesMeas.result_ref,
+  path: ['items', '0', 'measurement', 'target_pts'],
+})
+assert.equal(typeof targetPtsDetail.value, 'number')
+const nativeScaleDetail = await dynHost.call(agentA, 'evidence_detail', {
+  result_ref: routesMeas.result_ref,
+  path: ['items', '0', 'measurement', 'native_scale_xy'],
+})
+assert.equal((nativeScaleDetail.entries ?? []).length, 2)
+const routesMeasByRoot = await dynHost.call(agentA, 'evidence_routes', {
+  channel: 'local_measurement',
+  root: routesMeas.items[0].roots[0],
+  page_size: 10,
+})
+assert.ok(routesMeasByRoot.items.length > 0 && routesMeasByRoot.items.every((r) => r.roots.includes(routesMeas.items[0].roots[0])))
+const figPts = routesMeas.items.find((r) => catPtsMatches.includes(r.pts))?.pts ?? catPtsMatches[0]
+const figRes = await dynHost.call(agentA, 'relation_figure2', { pts: figPts })
+assert.equal(figRes.status, 'completed')
+const figDetail = async (path) => {
+  const page = await dynHost.call(agentA, 'evidence_detail', { result_ref: figRes.result_ref, path })
+  return page.value ?? page.total ?? null
+}
+const figI = await figDetail(['figure1', 'I'])
+const figScopedObs = await figDetail(['figure1', 'scoped_observations', 'count'])
+const figRegionsCount = await figDetail(['candidate_regions'])
+const figPairs = await figDetail(['figure2', 'distinct_pairs'])
+assert.ok(figI >= 0)
+assert.ok(figScopedObs > 0, 'Expected Figure 1 scoped_observations from Stage 18 spatial sidecar')
+assert.equal(figRegionsCount, figScopedObs)
+assert.ok(figPairs >= 0)
 
 const routesLocal = await dynHost.call(agentA, 'evidence_routes', { channel: 'local_relation', page_size: 6 })
 assert.ok(routesLocal.items.length > 0, 'Expected live local_relation routes on synthetic video')

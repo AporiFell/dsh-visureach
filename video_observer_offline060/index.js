@@ -229,6 +229,7 @@ function run(command, argv, signal, cwd, ffmpegPath = '') {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, argv, {
       cwd,
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1',
         ...(ffmpegPath ? { PATH: `${dirname(ffmpegPath)}${delimiter}${process.env.PATH ?? ''}` } : {}) },
       windowsHide: true,
@@ -386,7 +387,7 @@ async function indexVideo(config, videoPath, signal) {
   if (off.some((x) => !/^D[1-6]$/.test(x))) throw new Error('disabledDimensions must be drawn from D1 through D6')
   const isIc01Full = config.ic01 === true && config.fullSourceIndex !== false
   const computeRelations = config.computeRelations !== false
-  const enabledRelations = computeRelations ? [...new Set(config.enabledRelations ?? ['R0', 'R3', 'R4', 'E'])].sort() : []
+  const enabledRelations = computeRelations ? [...new Set(config.enabledRelations ?? ['R0', 'R3', 'R4', 'E', 'spatial'])].sort() : []
   const identity = isIc01Full ? await runBridge(
     (argv, s) => run(resolvePython(config), argv, s, HERE, config.ffmpegPath),
     config, 'runtime_identity', {decoder: config.ffmpegPath || 'PATH'}, signal,
