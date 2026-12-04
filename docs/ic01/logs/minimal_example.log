@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "source_sha256": "693cc8f6d663060eaf7ad5809f7182aa5749b145db9fc982a922e6f1d8522853",
+  "time_base": "1/1000",
+  "tools_registered": 37,
+  "requirement_compatible_count": 5,
+  "expanded_capability": "catalog_search",
+  "views_endpoint_routes": 12,
+  "resample_fallback_available": true,
+  "amr_dacf_status": "experimental",
+  "explicit_attachments": 3,
+  "claim_source_integrity": "verified"
+}

@@ -1,0 +1,8 @@
+test_capability_registry_separates_stable_and_experimental (test_unified_runtime.UnifiedRuntimeTests.test_capability_registry_separates_stable_and_experimental) ... ok
+test_full_source_indexing_and_independent_dimension_disable (test_unified_runtime.UnifiedRuntimeTests.test_full_source_indexing_and_independent_dimension_disable) ... ok
+test_relations_dacf_amr_resampling_weights_and_views (test_unified_runtime.UnifiedRuntimeTests.test_relations_dacf_amr_resampling_weights_and_views) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 7.789s
+
+OK

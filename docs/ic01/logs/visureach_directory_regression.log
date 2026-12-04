@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "video_sha256": "3b97d35045832e98fe5d59bd2c165cc1172e7a9215adfb94bf90386937272677",
+  "formal_tools": 32,
+  "stage18_d_amr_tools": 34,
+  "directory_static_d_tools": 34,
+  "directory_dynamic_initial_tools": 8,
+  "capabilities_in_manifest": 45,
+  "tools_in_manifest": 39,
+  "metadata_image_attachments": 0,
+  "explicit_image_attachments": 5,
+  "real_dsh_tools_verified": false
+}

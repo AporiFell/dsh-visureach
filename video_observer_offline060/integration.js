@@ -34,6 +34,12 @@ const digest = (buffer) => createHash('sha256').update(buffer).digest('hex')
 
 function preview(value) {
   const summary = { ...value }
+  for (const key of ['candidate_regions','candidate_relationships','local_measurement','local_relation']) {
+    if (value[key]) summary[key] = { count: value[key].length, path: [key] }
+  }
+  if (value.nomination_details) {
+    summary.nomination_details = { count: value.nomination_details.length, path: ['nomination_details'] }
+  }
   for (const [name, field] of Object.entries(value)) {
     if (Array.isArray(field) && field.length > 4) summary[name] = { count: field.length, preview: field.slice(0, 4) }
   }
@@ -56,6 +62,9 @@ function preview(value) {
     summary.items = value.items.slice(0, 4).map((row) => {
       if (!row || typeof row !== 'object') return row
       const select = { ...row }
+      if (row.channel === 'local_measurement' && row.measurement) {
+        select.measurement = {kind:row.measurement.kind, path_hint:'Read the stored item with evidence_detail.'}
+      }
       if (Array.isArray(row.evidence)) select.evidence = row.evidence.slice(0, 2).map((item) => ({ dimension_id: item.dimension_id,
         role: item.role, region_candidate: item.region_candidate, region_xywh_analysis: item.region_xywh_analysis,
         evidence_root_ids: item.evidence_root_ids.slice(0, 2), status: item.status }))
@@ -157,7 +166,18 @@ export function installExtensions(ctx, config, backend) {
     tool('relation_figure2', 'Inspect Figure 1 region information and Figure 2 measured image-plane relationships. Catalogue PTS use frozen analysis rasters and nomination evidence. At a reread PTS, use an original receipt and optionally supply comparison PTS or native regions.',
       { pts: integer, incremental: {type: 'boolean'}, context_pts: list(integer), regions_native: list(box) }, ['pts'], async (b, a, exec) => {
         if (!a.incremental && !a.regions_native?.length && !a.context_pts?.length && b.catalog.frames.some((r) => r.pts === a.pts)) {
-          return research(b, { action: 'figure2', pts: a.pts }, exec)
+          const data = await research(b, { action: 'figure2', pts: a.pts }, exec)
+          if (!config.stage18Measurement || !b.relationEvidence) return data
+          const scoped = b.relationEvidence
+          const areas = scoped.domains_by_pts[a.pts] ?? []
+          const pairs = scoped.per_pts[a.pts] ?? []
+          return {...data,
+            figure1:{...data.figure1,scoped_observations:{count:areas.length,result_path:['candidate_regions']}},
+            figure2:{...data.figure2,scoped_relationships:{count:pairs.length,result_path:['candidate_relationships']}},
+            candidate_regions:areas,
+            candidate_relationships:pairs,
+            candidate_coordinate_scope:scoped.coordinate_scope,
+            candidate_boundary:'Scoped proposals and validated fit support. Query originals to assess correspondence or semantic value.'}
         }
         const seen = backend.evidence(await b.ledger.read(), b.manifest.video_sha256)
         const original = seen.find((r) => r.pts === a.pts)
@@ -223,9 +243,45 @@ export function installExtensions(ctx, config, backend) {
   }
 
   if (config.evidenceSearch !== false) tool('evidence_search',
-    'Search nominated evidence by root, dimension, region, image-space relationship or role. A metadata match is not a verified object/action. Use delivery_request to see originals.',
+    'Search nominated evidence by root, dimension, region, image-space relationship or role. A metadata match is not a verified object/action. Use delivery_request to see originals.'
+    + (config.nominationDetails === true ? ' Set nomination_pts to inspect stored reasons at an exact address. Follow result_ref for complete records.' : ''),
     { ...range, dimension: text, root: text, region: text, relationship: text, role: text,
+      ...(config.nominationDetails === true ? { nomination_pts: {...integer, description:
+        'Exact integer source PTS from the catalogue, distinct from seconds. Supports dimension, root and role filters and paging.'} } : {}),
       xywh_analysis: { ...box, description: 'Region of interest in analysis image pixels, as x,y,width,height.' } }, [], (b, a) => {
+      if (config.nominationDetails === true && a.nomination_pts != null) {
+        if (!Number.isSafeInteger(a.nomination_pts)) throw new Error('Use integer source PTS from catalog_search, not source seconds.')
+        if (['start','end','region','relationship','xywh_analysis'].some(key => a[key] != null)) {
+          throw new Error('Exact nomination lookup accepts dimension, root, role, cursor and page_size. Use range search for other filters.')
+        }
+        const sampled = b.manifest.pool.find(row => row.pts === a.nomination_pts)
+        const target = b.catalog.frames.find(row => row.pts === a.nomination_pts)
+        if (!target) {
+          return {status: sampled ? 'sampled_without_nomination' : 'outside_sampled_pool', pts:a.nomination_pts,
+            metadata_only:true, next_tool:'source_resample',
+            scope:'No stored nomination at this address. Check original source time or request a legal original directly.'}
+        }
+        const addresses = new Map(b.manifest.pool.map(row => [row.frame_id,row]))
+        const nominations = target.nominations.filter(n => (!a.dimension || n.dimension_id === a.dimension)
+          && (!a.root || n.evidence_root_ids.includes(a.root)) && (!a.role || n.role === a.role))
+        const selection = page(nominations, a)
+        const comparison_ids = [...new Set(selection.items.flatMap(n => n.comparison_frame_ids))]
+        const references = comparison_ids.map(frame_id => {
+          const row = addresses.get(frame_id)
+          if (!row) return {frame_id, status:'address_not_in_sample_index'}
+          const {pts, source_frame, seconds, in_catalog} = row
+          return {frame_id, pts, source_frame, seconds, time_base:target.time_base, in_catalog}
+        })
+        return {status:nominations.length ? 'completed' : 'no_matching_reasons', metadata_only:true,
+          source_frame:brief(target), coordinates:b.catalog.coordinate_contract,
+          cursor:selection.cursor, total:selection.total, next_cursor:selection.next_cursor,
+          reasons:selection.items.slice(0, 4).map(n => ({dimension:n.dimension_id,role:n.role,
+            evidence_root_ids:n.evidence_root_ids,comparison_count:n.comparison_frame_ids.length,
+            measurement_kind:n.measurement?.kind ?? null})),
+          page_distinct_root_ids:[...new Set(selection.items.flatMap(n => n.evidence_root_ids))],
+          nomination_details:selection.items, actual_source_pts:references,
+          scope:'Stored reasons and comparison addresses in this result page. Shared roots are dependent; verify content on original images.'}
+      }
       const items = span(b, a).map((row) => ({ ...brief(row), evidence: row.observations.map((o, i) => {
         const raw = row.nominations[i]
         const relationship_measurement = o.dimension_id === 'D3' && raw?.context_edge_xy

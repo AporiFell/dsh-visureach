@@ -5,6 +5,12 @@
         pythonPath: ""
         cacheDir: ""
         ffmpegPath: ""
+        evidenweftPath: ""
+        prediloomPath: ""
+        ic01: true
+        fullSourceIndex: true
+        disclosureMode: "dynamic"
+        fallbackToStatic: true
         sampleFps: 5
         frameLimit: 0
         purposeGate: true

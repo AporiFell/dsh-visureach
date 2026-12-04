@@ -1,0 +1,75 @@
+﻿TOTAL=37
+1. observer_guide | req=[] | args=[capability,tool,topic,manifest,availability,include_schemas]
+   Discover capabilities progressively: call {} for the 6-branch tree overview, {capability} to expand a branch or leaf with live tool schemas, {tool} for one tool example, {topic} for optional advice, or {manifest:true} for the full catalog. Zero image delivery. Guide: observer_guide(observer_guide).
+2. evidence_detail | req=[result_ref] | args=[result_ref,path,cursor,page_size]
+   Read any field of a saved tool result, losslessly and in pages. Start at path=[] and follow field names or array indices. No cumulative query limit. Guide: observer_guide(evidence_detail).
+3. evidence_reference | req=[ids] | args=[ids]
+   Inspect citation type, source time, parent original and allowed support scope. Citation membership alone does not establish any claim. Guide: observer_guide(evidence_reference).
+4. relation_figure2 | req=[pts] | args=[pts,incremental,context_pts,regions_native]
+   Inspect Figure 1 region information and Figure 2 measured image-plane relationships. Catalogue PTS use frozen analysis rasters and nomination evidence. At a reread PTS, use an original receipt and optionally supply comparison PTS or native regions. Guide: observer_guide(relation_figure2).
+5. change_triggers | req=[] | args=[start,end,cursor,page_size]
+   Find source-linked change prompts from the P2-17 comparison chain. Shows investigated time brackets and abstentions without delivering images. Guide: observer_guide(change_triggers).
+6. change_recheck | req=[trigger_result_ref,trigger_id,start,end,fps] | args=[trigger_result_ref,trigger_id,start,end,cursor,page_size,fps]
+   Recheck one P2-17 trigger against actual original source frames at a range and density you choose. Returns local measurements; use source_resample independently for images. Guide: observer_guide(change_recheck).
+7. appearance_search | req=[pts] | args=[pts,start,end,cursor,page_size]
+   Compare one exact source anchor across the catalogue. Searches the whole requested source range by direct spatial correspondence, with no identity closure. Guide: observer_guide(appearance_search).
+8. evidence_search | req=[] | args=[start,end,cursor,page_size,dimension,root,region,relationship,role,xywh_analysis]
+   Search nominated evidence by root, dimension, region, image-space relationship or role. A metadata match is not a verified object/action. Use delivery_request to see originals. Guide: observer_guide(evidence_search).
+9. evidence_graph | req=[frame_id] | args=[frame_id,cursor,page_size]
+   Follow a catalogue frame through directly recorded comparisons and shared evidence roots. Edges carry scope and are only navigation. No images. Guide: observer_guide(evidence_graph).
+10. change_search | req=[] | args=[start,end,cursor,page_size,dimension]
+   Find measured local changes, 2D relations/view shifts or unresolved evidence. Returns candidate intervals and roots for optional follow-up, without images. Guide: observer_guide(change_search).
+11. visual_compare | req=[pts_a,pts_b] | args=[pts_a,pts_b,include_matches]
+   Compute independent 2D geometry, registered local residual, image quality and photometry for two exact PTS. Candidate correspondence does not establish identity, and no match leaves identity unknown. Guide: observer_guide(visual_compare).
+12. semantic_search | req=[query] | args=[start,end,cursor,page_size,query]
+   Search measured catalogue regions through the optional local CLIP model. Query in words. Returns text similarities and original PTS, without sending or changing the catalogue. Guide: observer_guide(semantic_search).
+13. frame_ocr | req=[pts] | args=[pts,language,query]
+   Read printed text from one exact source frame. OCR output is timed metadata with native coordinates, and may be wrong. Use original images for visual claims. Guide: observer_guide(frame_ocr).
+14. video_text_search | req=[channel] | args=[start,end,cursor,page_size,channel,query]
+   Find embedded subtitle text or optional local ASR in the video time range. Source type is labelled separately from visual evidence. Guide: observer_guide(video_text_search).
+15. observation_record | req=[action] | args=[action,observation_id,supersedes_revision,content,kind,evidence_ids,claim_scope,reason,depends_on_revisions,cursor,page_size]
+   List, create or revise an observation. Direct claims cite evidence IDs delivered in this session and video. Revisions preserve the old record and require its current revision ID. Add records when they help the task, with no fixed observation workflow. Guide: observer_guide(observation_record).
+16. claim_verify | req=[] | args=[revision_id,evidence_ids]
+   Independently re-decode cited originals and crop parents, and compare source PNG SHA, PTS and dimensions. A verified parent does not verify crop pixels or semantic support. Guide: observer_guide(claim_verify).
+17. evidence_crop | req=[evidence_id,native_xywh,reason] | args=[evidence_id,native_xywh,scale,reason]
+   Crop or magnify a region of a previously received original. The derived PNG has a separate ID, coordinates and parent evidence ID. It is not a newly watched original. Guide: observer_guide(evidence_crop).
+18. observation_dispute | req=[revision_id] | args=[revision_id,evidence_ids,reason,cursor,page_size]
+   List or append a competing evidence interpretation on an immutable observation revision. It does not rewrite a finding. Use observation_record to revise after checking the alternatives. Guide: observer_guide(observation_dispute).
+19. object_candidate | req=[action] | args=[action,candidate_id,identity_id,label,view,evidence_ids,role,start,end,cursor,page_size]
+   Keep or list local object candidate views at exact PTS and native rectangles. A label may have multiple prototypes and recurrence, replacement or conflict hypotheses. This does not merge physical identities. Guide: observer_guide(object_candidate).
+20. compare_object_views | req=[samples] | args=[mode,reference_a,reference_b,prototypes,candidate_id,reference_view_ids,samples,ab_comparison]
+   Compare exact native-pixel ROIs. In direct mode use one or more prototypes or saved reference IDs. In A/B mode set mode=ab and supply reference_a and reference_b separately; samples are only test views. Findings are 2D and may abstain. Guide: observer_guide(compare_object_views).
+21. state_chain | req=[action] | args=[action,candidate_id,related_candidate_id,identity_id,relationship,phase,content,pts,root,evidence_ids,revision_ids,start,end,cursor,page_size]
+   Record or query timed candidate states and relationships, with source citations, earlier revisions and unknown gaps. Select by candidate, relationship, time or source root. No automatic object continuity between samples. Guide: observer_guide(state_chain).
+22. observation_review | req=[] | args=[observation_id,revision_id,query,evidence_ids,omitted_observation_ids,start,end,cursor,page_size,final_claims]
+   Inspect revision histories, upstream dependencies, downstream affected revisions and conflicts. Optional final claims are checked for citation type, shared original roots, and stale revision links. Semantic contradiction requires review. Guide: observer_guide(observation_review).
+23. evidence_routes | req=[] | args=[start,end,anchor_pts,hops,root,relation,query,candidate_id,revision_id,compare_to_pts,cursor,page_size,channel]
+   Find linked catalogue and local figure evidence, original and crop receipts, objects, states, revisions and text by source time. Filter by candidate, revision or root. Compare two times by nomination roles or follow graph neighbors. Results retain their support boundary. Guide: observer_guide(evidence_routes).
+24. requirement_query | req=[] | args=[questions,excluded,weights_for,priorities,mode,sort_by_priority,suggest_questions,include_live_weights]
+   Optional PrediLoom structured capability requirement lookup. Accepts 1-3 attribute clauses (any/all, yes/no/unknown/not_needed), explicit exclusions, weights_for, and priorities. Returns ALL compatible capabilities with separate theoretical support and live measured weights. Never mandatory before calling tools; zero image delivery.
+25. requirement_expand | req=[handle] | args=[handle,questions,excluded,weights_for,priorities,include_evidence]
+   Expand a scope-bound handle returned by requirement_query into full capability details and optional live evidence references. Rejects stale, cross-session, or excluded handles. Zero image delivery.
+26. evidence_views | req=[] | args=[view,dimension,start_pts,end_pts,root]
+   Read-only multi-view projections over the open video catalog and relation routes (time, dimension, temporal_ranges, spatial, common_root, endpoints, evolution_orders, combined, or all). Zero image cost.
+27. context_resample | req=[target_dimension] | args=[source_dimension,target_dimension,context_pts,bounds_pts,max_gap_s,previous_result]
+   Re-measure or cross-dimension resample target_dimension on an earlier context A (context_pts, bounds_pts, or source_dimension). Preserves original evidence, unknown (None) states, and fallback reference. Zero automatic image attachments.
+28. amr_scope | req=[bounds_pts] | args=[bounds_pts,roi,level,scope_id,include_dacf_advisory]
+   Run live AMR time/space/nested scope refinement over bounds_pts [lo, hi] and optional native ROI [x,y,w,h], with optional experimental DACF gap advisory. Returns exact source PTS candidates and calculation scope with zero automatic images.
+29. video_open | req=[path] | args=[path]
+   Index a local video into a reusable keyframe catalogue and bind it to this session. Re-opening the same file reuses the cached index. Later frame arguments must use the frame_id or pts values that this session catalogue tools returned. Guide: observer_guide(video_open).
+30. catalog_search | req=[] | args=[start,end,mode,dimension,cursor,page_size]
+   Query catalogue metadata for the open video: frame identifiers, source times and nomination dimensions. Returns no images. Use it to decide which frames are worth reading; a nomination is a low-level image measurement, not a verified object or event. Guide: observer_guide(catalog_search).
+31. wave_query | req=[] | args=[start,end,signal,cursor,page_size]
+   Query navigation cues derived from adjacent catalogued frames: where the measured counts rise, fall or plateau, where a relation signature changed, and which intervals were never observed. Returns no images and asserts no event. A cue is a reason to look at the original frames, never a finding. Guide: observer_guide(wave_query).
+32. observation_goal | req=[] | args=[goal]
+   Record the observation goal for this session, or read the current ledger. A goal states what must be verified about the video; every later frame read and resample is filed against it, so an answer can show which evidence served which question. Guide: observer_guide(observation_goal).
+33. observation_coverage | req=[] | args=[start,end,zoom,window_seconds]
+   Report which source frames were actually delivered to this agent, from the delivery receipts rather than from intent. Distinguishes three states: the background was scanned, the catalogue nominated it, and this agent actually watched it. Query by time range and by zoom level. It never reports a whole-video unviewed ratio and never demands full coverage. Guide: observer_guide(observation_coverage).
+34. evidence_list | req=[] | args=[start,end]
+   List the evidence ids this session actually holds for the open video, one per delivered frame. Cite these in important visual claims. Re-citing an id costs nothing and does not re-deliver the image; only frames already delivered have an id. Guide: observer_guide(evidence_list).
+35. external_source | req=[tool,purpose,supports] | args=[tool,purpose,supports]
+   Record that a conclusion came from a computation outside the image tools (shell, ffmpeg, hashing, diffing), and state what it can and cannot support. Pixel measurement can establish hashes, frame indices and brightness; it cannot establish object action, contact, intent or causality. Claims about those still need a delivered image. Guide: observer_guide(external_source).
+36. delivery_request | req=[reason] | args=[frame_ids,pts,reason]
+   Deliver exact original frames from the open video at native resolution. Identify frames by the frame_id or integer pts that catalog_search returned, and state the observable need the comparison serves. Each call returns the real PNG frames. Guide: observer_guide(delivery_request).
+37. source_resample | req=[start,end,reason] | args=[start,end,count,fps,cursor,page_size,reason]
+   Re-decode the original video over a chosen interval and deliver evenly spaced native frames. Use it where the index is too sparse or has no frame where the observation needs one. Frames come from the source file, never from earlier output. Guide: observer_guide(source_resample).

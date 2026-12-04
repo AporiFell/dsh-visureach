@@ -1,16 +1,19 @@
 {
   "name": "@local/dsh-video-observer",
-  "version": "0.6.0",
+  "version": "0.7.0-rc.1",
   "private": true,
   "type": "module",
-  "description": "Video observation tools: keyframe catalogue, change hints, native-resolution frame delivery and source-video resampling for an image-capable Agent.",
+  "description": "VisuReach IC-01 integrated video observation plugin: EvidenWeft full-source runtime, optional PrediLoom requirement retrieval, native frame delivery, and progressive capability discovery.",
   "exports": {
     ".": "./index.js",
+    "./ic01": "./ic01_plugin.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
+    "ic01_plugin.js",
+    "ic01_tools.js",
     "integration.js",
     "journal.js",
     "proof.js",
@@ -18,6 +21,8 @@
     "observation_tools.js",
     "navigation_links.js",
     "guide.js",
+    "capability_catalog.js",
+    "capability_catalog.json",
     "live_plugin.js",
     "viewer.js",
     "mcp_stdio.js",

@@ -1,0 +1,3 @@
+usage: verify.py [-h] --root ROOT --repeated REPEATED --ablations ABLATIONS
+                 --checkpoint CHECKPOINT
+verify.py: error: the following arguments are required: --root, --repeated, --ablations, --checkpoint

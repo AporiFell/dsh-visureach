@@ -2,7 +2,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { createInterface } from 'node:readline'
-import { apply } from './index.js'
+import { apply as applyClassic } from './index.js'
+import { apply as applyIc01 } from './ic01_plugin.js'
 import { apply as applyLive } from './live_plugin.js'
 
 const configPath = process.argv[2]
@@ -24,7 +25,8 @@ const runtime = {
   },
 }
 if (live) applyLive(runtime, config)
-else apply(runtime, config)
+else if (config.ic01 === false) applyClassic(runtime, config)
+else applyIc01(runtime, { ...config, disclosureMode: 'static' })
 const exec = { agent: { id: 'mcp-' + randomUUID(), session: { requestHeader: () => ({ config: { provider: 'mcp', model: 'image-client' } }) } } }
 const trustedInputPath = async (path) => {
   const actual = await realpath(resolve(path))
@@ -37,7 +39,7 @@ const trustedInputPath = async (path) => {
 
 async function dispatch(method, params) {
   if (method === 'initialize') return { protocolVersion: params.protocolVersion ?? '2025-11-25',
-    capabilities: { tools: { listChanged: false } }, serverInfo: { name: live?'video-observer-live':'video-observer', version: live ? '0.5.0' : '0.6.0' } }
+    capabilities: { tools: { listChanged: false } }, serverInfo: { name: live?'video-observer-live':'video-observer', version: live ? '0.5.0' : (config.ic01 === false ? '0.6.0' : '0.7.0-ic01') } }
   if (method === 'ping') return {}
   if (method === 'tools/list') return { tools: [...tools.values()].map((tool) => ({ name: tool.name, description: tool.description, inputSchema: tool.parameters })) }
   if (method !== 'tools/call') return null

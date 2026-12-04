@@ -1,0 +1,24 @@
+=== CR-01 verify ===
+Candidate and split lock verified c16de16b3c3ff4a4d0209c73e8d39c2673f34e691f18e79d14fa1655fe94f9c8
+=== CR-01 unittest ===
+test_actual_occlusion_pixels (test_fixture.FixtureTest.test_actual_occlusion_pixels) ... ok
+test_no_motion_point_abstention (test_fixture.FixtureTest.test_no_motion_point_abstention) ... ok
+test_single_frame_pulse_and_native_clock (test_fixture.FixtureTest.test_single_frame_pulse_and_native_clock) ... ok
+test_variable_clock_retains_every_frame (test_fixture.FixtureTest.test_variable_clock_retains_every_frame) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 4 tests in 1.316s
+System.Management.Automation.RemoteException
+OK
+=== CR-03 verify ===
+3fddce057804654e9692a2a211e99aa59e476585a5864890793add6fde8944b9
+=== CR-06 unittest ===
+test_constraint_and_exclusion (test_protocol.TestContract.test_constraint_and_exclusion) ... ok
+test_deduplicated_denominator_and_unknown (test_protocol.TestContract.test_deduplicated_denominator_and_unknown) ... ok
+test_monotonic_clock_and_embargo (test_protocol.TestContract.test_monotonic_clock_and_embargo) ... ok
+test_unknown_compound (test_protocol.TestContract.test_unknown_compound) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+System.Management.Automation.RemoteException
+OK
