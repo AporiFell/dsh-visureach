@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { apply as applyIc01, IC01_CORE_AUTONOMOUS_TOOLS } from './ic01_plugin.js'
@@ -165,12 +165,10 @@ assert.ok(catPtsMatches.length > 0)
 assert.equal(attachments.length, attach0, 'Metadata catalog_search must attach 0 images')
 
 // Deliver 1 catalogued original + 1 non-catalog sampled PTS (if any, else direct PTS)
-const manifestOnDisk = JSON.parse(
-  await readFile(
-    join(out, 'dyn-cache', 'observer-index-v5', `${videoSha}-ic01-allpts-analysis`, 'manifest.json'),
-    'utf8',
-  ),
-)
+const cacheRoot = join(out, 'dyn-cache', 'observer-index-v5')
+const indexFolder = (await readdir(cacheRoot)).find(name => name.startsWith(videoSha + '-ic01-') && !name.endsWith('-checkpoint'))
+assert.ok(indexFolder)
+const manifestOnDisk = JSON.parse(await readFile(join(cacheRoot, indexFolder, 'manifest.json'), 'utf8'))
 const offCatalog = manifestOnDisk.pool.find((r) => !r.in_catalog)
 const reqPts = offCatalog ? [catPtsMatches[0], offCatalog.pts] : [catPtsMatches[0]]
 const delivRes = await dynHost.call(agentA, 'delivery_request', {
@@ -265,14 +263,21 @@ assert.ok(routesLocal.items.length > 0, 'Expected live local_relation routes on 
 
 // Step 6: Context resampling A -> B & AMR scope refinement (zero auto-images!)
 const attachBeforeResample = attachments.length
+const firstRound = await dynHost.call(agentA, 'context_resample', {
+  mode: 'A', source_dimension: 'D2', target_dimension: 'D2',
+})
+const secondRound = await dynHost.call(agentA, 'context_resample', {
+  mode: 'B', target_dimension: 'D2', previous_result_ref: firstRound.result_ref,
+})
 const resampleRes = await dynHost.call(agentA, 'context_resample', {
-  source_dimension: 'D2',
-  target_dimension: 'D3',
-  max_gap_s: 0.15,
-  previous_result: { step: 'A', catalog_pts: catPtsMatches },
+  mode: 'C', target_dimension: 'D3', previous_result_ref: secondRound.result_ref, max_gap_s: 0.15,
 })
 assert.equal(resampleRes.fallback_available, true)
 assert.equal(resampleRes.source_sha256, videoSha)
+assert.equal(secondRound.carrier_pts_count, firstRound.positive_pts_count)
+assert.equal(resampleRes.carrier_pts_count, secondRound.positive_pts_count)
+assert.equal(attachments.length, attachBeforeResample)
+
 const firstPts = manifestOnDisk.pool[0].pts
 const lastPts = manifestOnDisk.pool.at(-1).pts
 const amrRes = await dynHost.call(agentA, 'amr_scope', {

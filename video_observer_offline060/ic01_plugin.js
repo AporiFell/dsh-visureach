@@ -48,8 +48,25 @@ function collectBranchTools(capabilityId) {
   return [...names]
 }
 
+const timeCondition = new Set([
+  'video_open', 'observation_goal', 'catalog_search', 'delivery_request', 'source_resample',
+  'evidence_list', 'evidence_reference',
+])
+
+function conditionContext(ctx, allowed) {
+  return new Proxy(ctx, {
+    get(target, key) {
+      if (key === 'tools') return {register: def => allowed(def.name) ? target.tools.register(def) : () => {}}
+      const value = Reflect.get(target, key, target)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
+}
+
 export function apply(ctx, config = {}) {
-  const dynamic = config.disclosureMode === 'dynamic'
+  const condition = config.experimentCondition ?? 'C'
+  if (!['A', 'B', 'C'].includes(condition)) throw new Error('Use experimentCondition A, B, or C.')
+  const dynamic = condition !== 'A' && config.disclosureMode === 'dynamic'
   const fallbackToStatic = config.fallbackToStatic !== false
   const canCheckSessionScope = config.supportsDynamicRegistration !== false
 
@@ -61,8 +78,12 @@ export function apply(ctx, config = {}) {
     stage18Evolution: config.stage18Evolution !== false,
     compactToolDescriptions: config.compactToolDescriptions !== false,
     ...config,
+    experimentCondition: condition,
+    _ic01Registration: true,
+    ...(condition === 'A' ? {computeRelations: false} : {}),
   }
-
+  if (condition === 'A') ctx = conditionContext(ctx, name => timeCondition.has(name))
+  if (condition === 'B') ctx = conditionContext(ctx, name => !['requirement_query','requirement_expand'].includes(name))
   if (!dynamic || !canCheckSessionScope) {
     return offlineApply(ctx, {
       ...ic01Config,
@@ -95,6 +116,7 @@ export function apply(ctx, config = {}) {
       }
       return {
         register(tool) {
+          if (condition === 'B' && ['requirement_query', 'requirement_expand'].includes(tool.name)) return () => {}
           if (IC01_CORE_AUTONOMOUS_TOOLS.has(tool.name)) {
             if (tool.name !== 'observer_guide') {
               staticTools.set(tool.name, tool)

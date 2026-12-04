@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 const hash = (data) => createHash('sha256').update(data).digest('hex')
 const scopes = {
   original: ['visual', 'visual_region'], derived: ['visual_region'], ocr: ['ocr_text'], asr: ['transcribed_audio'],
-  subtitle: ['subtitle_text'], track_metadata: ['stream_metadata'], computed: ['measurement'], external: ['external_statement'],
+  subtitle: ['subtitle_text'], track_metadata: ['stream_metadata'], computed: ['measurement'], ic01_resample: ['measurement'], ic01_attribute_audit: ['measurement'], external: ['external_statement'],
 }
 
 function folder(binding) {
@@ -35,7 +35,14 @@ export async function loadResult(binding, id) {
     throw error
   }
   if (id !== 'vo-' + hash(raw)) throw new Error('Stored result hash changed.')
-  return JSON.parse(raw)
+  const result = JSON.parse(raw)
+  if (['ic01_attribute_audit', 'ic01_resample', 'ic01_view', 'ic01_scope'].includes(result.channel)) {
+    const version = `${binding.manifest.video_sha256}-${binding.manifest.runtime_key ?? 'classic'}`
+    if (result.data.session_scope !== binding.ic01ScopeId || result.data.data_version !== version) {
+      throw new Error('Result belongs to another session, source, or runtime version.')
+    }
+  }
+  return result
 }
 
 export function resultPage(data, args) {

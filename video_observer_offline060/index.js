@@ -19,7 +19,8 @@ import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { installExtensions } from './integration.js'
-import { installIc01Tools, runBridge } from './ic01_tools.js'
+import { ic01ScopeId, installIc01Tools, runBridge } from './ic01_tools.js'
+import { apply as applyIc01 } from './ic01_plugin.js'
 import { journal } from './journal.js'
 import { processLocksAvailable, withProcessLock } from './process_lock.js'
 import { OVERVIEW, registerGuided } from './guide.js'
@@ -384,13 +385,22 @@ async function indexVideo(config, videoPath, signal) {
   const off = [...new Set(config.disabledDimensions ?? [])].sort()
   if (off.some((x) => !/^D[1-6]$/.test(x))) throw new Error('disabledDimensions must be drawn from D1 through D6')
   const isIc01Full = config.ic01 === true && config.fullSourceIndex !== false
+  const computeRelations = config.computeRelations !== false
+  const enabledRelations = computeRelations ? [...new Set(config.enabledRelations ?? ['R0', 'R3', 'R4', 'E'])].sort() : []
+  const identity = isIc01Full ? await runBridge(
+    (argv, s) => run(resolvePython(config), argv, s, HERE, config.ffmpegPath),
+    config, 'runtime_identity', {decoder: config.ffmpegPath || 'PATH'}, signal,
+  ) : null
+  const runtimeKey = identity ? createHash('sha256').update(JSON.stringify([identity.runtime_key, fps, analysis, off, enabledRelations,
+    config.experimentCondition === 'A' ? 'time' : 'evidence'])).digest('hex') : null
   const folder = isIc01Full
-    ? join(root, CACHE_VERSION, `${digest}-ic01-allpts${analysis ? '-analysis' : ''}${off.length ? '-off' + off.join('') : ''}`)
+    ? join(root, CACHE_VERSION, `${digest}-ic01-${runtimeKey}`)
     : join(root, CACHE_VERSION, `${digest}-fps${fps}${limit > 0 ? `-cap${limit}` : ''}${analysis ? '-analysis' : ''}${off.length ? '-off' + off.join('') : ''}`)
   const manifestPath = join(folder, 'manifest.json')
   const load = async () => {
     const manifest = await readJson(manifestPath)
     if (manifest.video_sha256 !== digest) throw new Error('Index contains a different source hash.')
+    if (identity && manifest.runtime_key !== runtimeKey) throw new Error('Index algorithm or configuration binding changed.')
     const routesFile = join(folder, 'routes.json')
     const evidence = existsSync(routesFile) ? await readJson(routesFile) : undefined
     return { manifest: { ...manifest, video_path: absolute }, catalog: await readJson(manifest.catalog_path),
@@ -417,8 +427,9 @@ async function indexVideo(config, videoPath, signal) {
             fps_mode: 'all_real_pts',
             sample_fps: fps,
             keep_analysis: analysis,
-            compute_relations: config.computeRelations !== false,
-            enabled_relations: config.enabledRelations ?? ['R0', 'R3', 'R4', 'E'],
+            compute_relations: computeRelations,
+            enabled_relations: enabledRelations,
+            runtime_key: runtimeKey,
           },
           signal,
         )
@@ -723,6 +734,7 @@ const imageArraySchema = {
 }
 
 export function apply(ctx, config = {}) {
+  if (config.ic01 === true && !config._ic01Registration) return applyIc01(ctx, config)
   const register = registerGuided(ctx, config.guide !== false, OVERVIEW, config)
   ctx.effect(() => {
     const folder = join(cacheRoot(config), 'runtime-loads')
@@ -855,6 +867,7 @@ export function apply(ctx, config = {}) {
       activeBindings.set(exec.agent.session, {
         manifest,
         catalog,
+        ic01ScopeId: config.ic01 ? ic01ScopeId(exec) : null,
         relationEvidence: evidence,
         wave,
         catalogByFrame: catalogIndex(catalog),
@@ -879,7 +892,7 @@ export function apply(ctx, config = {}) {
           + (manifest.sampling.downgrade === null || manifest.sampling.downgrade === undefined
             ? ', full density'
             : `, DOWNGRADED: ${manifest.sampling.downgrade}`),
-        nominations_by_dimension: counts.length === 0 ? 'none' : counts,
+        ...(config.experimentCondition === 'A' ? {} : {nominations_by_dimension: counts.length === 0 ? 'none' : counts}),
       }
     },
   })
@@ -938,7 +951,8 @@ export function apply(ctx, config = {}) {
     async execute(args, exec) {
       const binding = bindingFor(exec)
       const { lo, hi, clamped } = selection(binding, args?.start, args?.end)
-      const dimension = args?.dimension
+      const timeOnly = config.experimentCondition === 'A'
+      const dimension = timeOnly ? undefined : args?.dimension
       const mode = args?.mode ?? 'overview'
       const pageSize = Math.max(1, Math.min(30, args?.page_size ?? 12))
       const offset = Math.max(0, args?.cursor ?? 0)
@@ -974,7 +988,7 @@ export function apply(ctx, config = {}) {
         const what = item.in_catalog
           ? `[${item.dimensions.join(',')}] ${item.roles.slice(0, 3).join(' ')}`
           : 'sampled, not nominated'
-        return `${item.frame_id} | ${where} | ${what}`
+        return timeOnly ? `${item.frame_id} | ${where}` : `${item.frame_id} | ${where} | ${what}`
       })
       const version = await metadataVersion(binding)
       return {

@@ -15,6 +15,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { loadResult, saveResult } from './proof.js'
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const IC01_BRIDGE = join(HERE, 'python', 'ic01_bridge.py')
 
@@ -43,124 +45,108 @@ export async function runBridge(runPython, config, operation, payload, signal) {
   }
 }
 
+const sessions = new WeakMap()
+function session(exec) {
+  const key = exec.agent.session
+  if (!sessions.has(key)) sessions.set(key, {id: randomUUID(), handles: new Map()})
+  return sessions.get(key)
+}
+export const ic01ScopeId = (exec) => session(exec).id
+
 export function installIc01Tools(tool, config, { bindingFor, assertSource, runPython }) {
-  const sessionScopeId = (exec) => String(exec?.agent?.id ?? 'unbound').replace(/[^\w.-]/g, '_')
+  async function source(exec) {
+    let b
+    try {
+      b = bindingFor(exec)
+    } catch {
+      return {data_version: 'unbound'}
+    }
+    await assertSource(b)
+    const root = dirname(b.manifest.catalog_path)
+    return {
+      video: b.manifest.video_path,
+      manifest_path: join(root, 'manifest.json'),
+      catalog_path: b.manifest.catalog_path,
+      routes_path: join(root, 'routes.json'),
+      data_version: `${b.manifest.video_sha256}-${b.manifest.runtime_key ?? 'classic'}`,
+      runtime_key: b.manifest.runtime_key,
+      disabled_dimensions: b.manifest.disabled_dimensions ?? [],
+      enabled_relations: b.relationEvidence?.enabled ?? [],
+    }
+  }
+  function form(args) {
+    return {questions: args.questions ?? [], excluded: args.excluded ?? [],
+      weights_for: args.weights_for ?? [], priorities: args.priorities ?? {}}
+  }
 
   tool(
     'requirement_query',
-    'Optional PrediLoom structured capability requirement lookup. Accepts 1-3 attribute clauses (any/all, yes/no/unknown/not_needed), explicit exclusions, weights_for, and priorities. Returns ALL compatible capabilities with separate theoretical support and live measured weights. Never mandatory before calling tools; zero image delivery.',
+    'Optional lookup of all compatible visual observation abilities. Query without conditions to read attribute definitions. Theoretical support, original-context weights, and inventory counts use separate fields. Zero image delivery.',
     {
-      questions: {
-        type: 'array',
-        description: 'Structured clauses: [{terms: ["D2", "D3"], operator: "any"|"all", answer: "yes"|"no"|"unknown"|"not_needed"}].',
-        items: {
-          type: 'object',
-          properties: {
-            terms: { type: 'array', items: { type: 'string' } },
-            operator: { type: 'string', enum: ['any', 'all'] },
-            answer: { type: 'string', enum: ['yes', 'no', 'unknown', 'not_needed'] },
-          },
-          required: ['terms', 'answer'],
-        },
-      },
-      excluded: { type: 'array', items: { type: 'string' }, description: 'Attributes explicitly excluded.' },
-      weights_for: { type: 'array', items: { type: 'string' }, description: 'Attributes to attach external measured weights for.' },
-      priorities: { type: 'object', additionalProperties: { type: 'number' }, description: 'Optional utility weights (keys must be in weights_for).' },
-      mode: { type: 'string', enum: ['progressive', 'full'], description: 'progressive (default compact summary + handles) or full.' },
-      sort_by_priority: { type: 'boolean', description: 'Optional ranking hint only; never hides compatible options.' },
-      suggest_questions: { type: 'boolean', description: 'Suggest 1-2 distinguishing questions without forcing singleton selection.' },
-      include_live_weights: { type: 'boolean', description: 'Attach live observed counts from the currently open video (default true).' },
+      questions: { type: 'array', description: 'Clauses of at most three terms with any/all and yes/no/unknown/not_needed.',
+        items: {type: 'object', properties: {
+          terms: {type: 'array', items: {type: 'string'}},
+          operator: {type: 'string', enum: ['any', 'all']},
+          answer: {type: 'string', enum: ['yes', 'no', 'unknown', 'not_needed']},
+        }, required: ['terms', 'answer']} },
+      excluded: {type: 'array', items: {type: 'string'}},
+      weights_for: {type: 'array', items: {type: 'string'}},
+      priorities: {type: 'object', additionalProperties: {type: 'number'}},
+      mode: {type: 'string', enum: ['progressive', 'full']},
+      sort_by_priority: {type: 'boolean'},
+      suggest_questions: {type: 'boolean'},
+      include_live_weights: {type: 'boolean'},
+      include_inventory_frequency: {type: 'boolean', description: 'Separate catalog and relation counts by unit.'},
+      weight_carrier: {type: 'string', enum: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6']},
+      weight_bounds_pts: {type: 'array', items: {type: 'integer'}},
+      weight_roi: {type: 'array', items: {type: 'integer'}, description: 'Optional native-pixel [x,y,width,height] evaluation domain.'},
     },
     [],
     async (exec, args = {}) => {
-      let manifestPath = null
-      let catalogPath = null
-      let routesPath = null
-      let dataVersion = 'unbound'
-      try {
-        const b = bindingFor(exec)
-        manifestPath = join(dirname(b.manifest.catalog_path), 'manifest.json')
-        catalogPath = b.manifest.catalog_path
-        const candidateRoutes = join(dirname(b.manifest.catalog_path), 'routes.json')
-        routesPath = candidateRoutes
-        dataVersion = b.manifest.video_sha256.slice(0, 12)
-      } catch {
-        // Optional even before opening a video.
+      const state = session(exec)
+      const binding = await source(exec)
+      const request = {...binding, form: form(args), mode: args.mode ?? 'progressive',
+        scope_id: state.id, sort_by_priority: Boolean(args.sort_by_priority),
+        suggest_questions: Boolean(args.suggest_questions), include_live_weights: args.include_live_weights !== false,
+        include_inventory_frequency: args.include_inventory_frequency === true,
+        weight_carrier: args.weight_carrier, weight_bounds_pts: args.weight_bounds_pts, weight_roi: args.weight_roi}
+      const reply = await runBridge(runPython, config, 'requirement_query', request, exec.signal)
+      for (const option of reply.compatible ?? []) {
+        const issued = randomUUID()
+        state.handles.set(issued, {request, internal: option.details})
+        option.details = issued
       }
-      return runBridge(
-        runPython,
-        config,
-        'requirement_query',
-        {
-          form: {
-            questions: args.questions ?? [],
-            excluded: args.excluded ?? [],
-            weights_for: args.weights_for ?? [],
-            priorities: args.priorities ?? {},
-          },
-          mode: args.mode ?? 'progressive',
-          sort_by_priority: Boolean(args.sort_by_priority),
-          suggest_questions: Boolean(args.suggest_questions),
-          include_live_weights: args.include_live_weights !== false,
-          scope_id: sessionScopeId(exec),
-          data_version: dataVersion,
-          manifest_path: manifestPath,
-          catalog_path: catalogPath,
-          routes_path: routesPath,
-        },
-        exec.signal,
-      )
+      return reply
     },
   )
-
   tool(
     'requirement_expand',
-    'Expand a scope-bound handle returned by requirement_query into full capability details and optional live evidence references. Rejects stale, cross-session, or excluded handles. Zero image delivery.',
+    'Expand a previously returned handle using the original form, source, and runtime binding. Evidence audit stays pageable via evidence_detail. Zero image delivery.',
     {
-      handle: { type: 'string', description: 'Exact scope-bound handle from requirement_query progressive output.' },
-      questions: { type: 'array', items: { type: 'object', additionalProperties: true } },
-      excluded: { type: 'array', items: { type: 'string' } },
-      weights_for: { type: 'array', items: { type: 'string' } },
-      priorities: { type: 'object', additionalProperties: { type: 'number' } },
-      include_evidence: { type: 'boolean', description: 'Include external evidence references and counts (default false).' },
+      handle: {type: 'string'},
+      include_evidence: {type: 'boolean'},
     },
     ['handle'],
     async (exec, args = {}) => {
-      let manifestPath = null
-      let catalogPath = null
-      let routesPath = null
-      let dataVersion = 'unbound'
-      try {
-        const b = bindingFor(exec)
-        manifestPath = join(dirname(b.manifest.catalog_path), 'manifest.json')
-        catalogPath = b.manifest.catalog_path
-        routesPath = join(dirname(b.manifest.catalog_path), 'routes.json')
-        dataVersion = b.manifest.video_sha256.slice(0, 12)
-      } catch {
-        // Unbound session version
+      const entry = session(exec).handles.get(args.handle)
+      const binding = await source(exec)
+      if (!entry || entry.request.data_version !== binding.data_version) {
+        throw new Error('Expected a valid handle from the original session, source, and version.')
       }
-      return runBridge(
-        runPython,
-        config,
-        'requirement_expand',
-        {
-          handle: args.handle,
-          form: {
-            questions: args.questions ?? [],
-            excluded: args.excluded ?? [],
-            weights_for: args.weights_for ?? [],
-            priorities: args.priorities ?? {},
-          },
-          include_evidence: Boolean(args.include_evidence),
-          include_live_weights: true,
-          scope_id: sessionScopeId(exec),
-          data_version: dataVersion,
-          manifest_path: manifestPath,
-          catalog_path: catalogPath,
-          routes_path: routesPath,
-        },
-        exec.signal,
-      )
+      if (['questions','excluded','weights_for','priorities'].some(k =>
+        Object.hasOwn(args,k) && JSON.stringify(args[k]) !== JSON.stringify(entry.request.form[k]))) {
+        throw new Error('The original form is bound to this handle. Submit new criteria through requirement_query.')
+      }
+      const reply = await runBridge(runPython, config, 'requirement_expand', {
+        ...entry.request, ...binding, handle: entry.internal, include_evidence: Boolean(args.include_evidence),
+      }, exec.signal)
+      if (reply.evidence && Object.keys(reply.evidence).length) {
+        const b = bindingFor(exec)
+        const result_ref = await saveResult(b, 'ic01_attribute_audit', {attributes: reply.evidence,
+          data_version: binding.data_version, session_scope: ic01ScopeId(exec)})
+        reply.evidence = {result_ref, attributes: Object.keys(reply.evidence)}
+      }
+      return reply
     },
   )
 
@@ -181,70 +167,79 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, runPy
     async (exec, args = {}) => {
       const b = bindingFor(exec)
       await assertSource(b)
-      return runBridge(
-        runPython,
-        config,
-        'views',
-        {
-          catalog_path: b.manifest.catalog_path,
-          manifest_path: join(dirname(b.manifest.catalog_path), 'manifest.json'),
-          routes_path: join(dirname(b.manifest.catalog_path), 'routes.json'),
-          view: args.view ?? 'all',
-          dimension: args.dimension ?? null,
-          start_pts: args.start_pts ?? null,
-          end_pts: args.end_pts ?? null,
-          root: args.root ?? null,
-        },
-        exec.signal,
-      )
+      const binding = await source(exec)
+      const full = await runBridge(runPython, config, 'views', {
+        ...binding, view: args.view ?? 'all', dimension: args.dimension,
+        start_pts: args.start_pts, end_pts: args.end_pts, root: args.root,
+      }, exec.signal)
+      const result_ref = await saveResult(b, 'ic01_view', {
+        ...full, session_scope: ic01ScopeId(exec), data_version: binding.data_version,
+      })
+      const summary = v => {
+        if (Array.isArray(v)) return {count: v.length, first: v.slice(0, 4)}
+        if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).slice(0, 8).map(([k, n]) =>
+          [k, Array.isArray(n) ? {count:n.length, first:n.slice(0, 2)}
+            : (n && typeof n === 'object' ? {keys: Object.keys(n).length} : n)]))
+        return v
+      }
+      const {views, data, ...metadata} = full
+      return {...metadata, result_ref, ...(views ? {
+        views: Object.fromEntries(Object.entries(views).map(([name, v]) => [name, summary(v)])),
+      } : {data: summary(data)})}
+
     },
   )
 
   tool(
     'context_resample',
-    'Re-measure or cross-dimension resample target_dimension on an earlier context A (context_pts, bounds_pts, or source_dimension). Preserves original evidence, unknown (None) states, and fallback reference. Zero automatic image attachments.',
+    'Select A nomination intersection, B full-context predicate, C sparse true-clock recomputation, or D scoped native investigation. Use previous_result_ref to actually continue its qualifying set. Inspect full results with evidence_detail. No images.',
     {
-      source_dimension: { type: 'string', enum: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'] },
-      target_dimension: { type: 'string', enum: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'] },
-      context_pts: { type: 'array', items: { type: 'integer' }, description: 'Explicit source PTS subset from step A.' },
-      bounds_pts: { type: 'array', items: { type: 'integer' }, description: 'Inclusive [lo_pts, hi_pts] source interval.' },
-      max_gap_s: { type: 'number', description: 'Optional neighborhood time-gap threshold in seconds.' },
-      previous_result: { type: 'object', additionalProperties: true, description: 'Optional step A summary preserved for fallback.' },
+      mode: {type: 'string', enum: ['A','B','C','D']},
+      source_dimension: {type: 'string', enum: ['D1','D2','D3','D4','D5','D6']},
+      target_dimension: {type: 'string', enum: ['D1','D2','D3','D4','D5','D6']},
+      context_pts: {type: 'array', items: {type: 'integer'}},
+      bounds_pts: {type: 'array', items: {type: 'integer'}},
+      roi: {type: 'array', items: {type: 'integer'}},
+      max_gap_s: {type: 'number', description: 'Only mode C. Maximum real gap in seconds.'},
+      previous_result_ref: {type: 'string', description: 'Prior context_resample result_ref in this session and source.'},
     },
     ['target_dimension'],
     async (exec, args = {}) => {
       const b = bindingFor(exec)
-      await assertSource(b)
-      const res = await runBridge(
-        runPython,
-        config,
-        'resample',
-        {
-          video: b.manifest.video_path,
-          context_pts: args.context_pts ?? null,
-          bounds_pts: args.bounds_pts ?? null,
-          source_dimension: args.source_dimension ?? null,
-          target_dimension: args.target_dimension,
-          max_gap_s: args.max_gap_s ?? null,
-          previous_result: args.previous_result ?? null,
-        },
-        exec.signal,
-      )
-      await b.ledger.append({
-        at: new Date().toISOString(),
-        event: 'context_resample',
-        video_sha256: b.manifest.video_sha256,
-        source_dimension: args.source_dimension ?? null,
-        target_dimension: args.target_dimension,
-        selected_pts_count: res.selected_pts?.length ?? 0,
-      })
-      return res
+      const binding = await source(exec)
+      if (args.previous_result != null) throw new Error('Use previous_result_ref; an inline snapshot cannot bind a new calculation.')
+      let previous
+      if (args.previous_result_ref) {
+        const stored = await loadResult(b, args.previous_result_ref)
+        if (stored.channel !== 'ic01_resample' || stored.data.data_version !== binding.data_version
+            || stored.data.session_scope !== session(exec).id) {
+          throw new Error('Use a previous result_ref from this session, source, and runtime version.')
+        }
+        previous = {source_sha256: stored.data.source_sha256, time_base: stored.data.time_base,
+          positive_pts: stored.data.positive_pts, bounds_pts: stored.data.bounds_pts, roi: stored.data.roi}
+      }
+      const res = await runBridge(runPython, config, 'resample', {
+        ...binding, mode: args.mode ?? 'C', context_pts: args.context_pts, bounds_pts: args.bounds_pts,
+        source_dimension: args.source_dimension, target_dimension: args.target_dimension, max_gap_s: args.max_gap_s,
+        roi: args.roi, previous_result: previous,
+      }, exec.signal)
+      const result_ref = await saveResult(b, 'ic01_resample', {...res, data_version: binding.data_version,
+          previous_result_ref: args.previous_result_ref ?? null, session_scope: session(exec).id})
+      await b.ledger.append({at: new Date().toISOString(), event: 'context_resample',
+        video_sha256: b.manifest.video_sha256, mode: res.mode,
+        target_dimension: args.target_dimension, result_ref, selected_pts_count: res.selected_pts.length})
+      const {points, schedules, ...summary} = res
+      for (const k of ['carrier_pts','selected_pts','positive_pts','unknown_pts','failed_pts','retained_pts','new_pts']) {
+        summary[k + '_count'] = summary[k].length
+        summary[k] = summary[k].slice(0,32)
+      }
+      return {...summary, result_ref, previous_result_ref: args.previous_result_ref ?? null}
     },
   )
 
   tool(
     'amr_scope',
-    'Run live AMR time/space/nested scope refinement over bounds_pts [lo, hi] and optional native ROI [x,y,w,h], with optional experimental DACF gap advisory. Returns exact source PTS candidates and calculation scope with zero automatic images.',
+    'Enumerate exact source candidates within time/space bounds. Optional experimental DACF range advice. This entry does not execute Stage 18 AMR child measurements and delivers no images.',
     {
       bounds_pts: { type: 'array', items: { type: 'integer' }, description: 'Two integer source PTS [lo_pts, hi_pts].' },
       roi: { type: 'array', items: { type: 'integer' }, description: 'Optional native [x, y, width, height].' },
@@ -255,13 +250,13 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, runPy
     ['bounds_pts'],
     async (exec, args = {}) => {
       const b = bindingFor(exec)
-      await assertSource(b)
+      const binding = await source(exec)
       const res = await runBridge(
         runPython,
         config,
         'amr_scope',
         {
-          video: b.manifest.video_path,
+          ...binding,
           bounds_pts: args.bounds_pts,
           roi: args.roi ?? null,
           level: args.level ?? 'time',
@@ -279,7 +274,16 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, runPy
         level: args.level ?? 'time',
         automatic_attachments: 0,
       })
-      return res
+      const result_ref = await saveResult(b, 'ic01_scope', {
+        ...res, session_scope: ic01ScopeId(exec), data_version: binding.data_version,
+      })
+      const {candidate_frames, candidate_pts, ...scope} = res.amr
+      return {result_ref, amr: {...scope, candidate_pts: candidate_pts.slice(0, 32),
+        candidate_count: candidate_pts.length, measurement_status: 'scope_enumerated'},
+        ...(res.dacf_advisory ? {dacf_advisory: {
+          status: res.dacf_advisory.status, scope_bounds_pts: res.dacf_advisory.scope_bounds_pts,
+          native_roi: res.dacf_advisory.native_roi, advisory_only: true,
+        }} : {})}
     },
   )
 
