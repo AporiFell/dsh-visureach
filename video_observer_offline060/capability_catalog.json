@@ -212,6 +212,8 @@
       "limits": "Nominations and text clues are low-level measurements or ranked hints, never object identities, causes, or visual proof; zero images delivered.",
       "children": [
         "multidimensional_evidence.catalog",
+        "multidimensional_evidence.views",
+        "multidimensional_evidence.reference_sample",
         "multidimensional_evidence.wave",
         "multidimensional_evidence.nomination_detail",
         "multidimensional_evidence.d1",
@@ -252,6 +254,46 @@
       "direct_access": true,
       "delivers_images": false,
       "kind": "formal"
+    },
+    "multidimensional_evidence.views": {
+      "id": "multidimensional_evidence.views",
+      "parent_id": "multidimensional_evidence",
+      "level": 2,
+      "name": "只读多视图索引与 CR-05 可选排序",
+      "summary": "Project catalog and route records into read-only views (time, dimension, temporal_ranges, spatial, common_root, endpoints, evolution_orders, combined) with optional CR-05 ordering strategies.",
+      "basis": "Existing catalog nominations, manifest clock, and relation routes; optional strategy=cr05_* exposes validated CR-05 spread/domain/root/endpoint orderings without overwriting default retrieval.",
+      "provides": "Read-only structured view counts, optional ordered_pts/cr05_orders, and full pageable result_ref via evidence_detail.",
+      "preconditions": "IC-01 Condition B or C + open video (absent in Condition A).",
+      "limits": "Read-only metadata navigation (image_cost: 0); candidate ordering does not establish semantic importance.",
+      "children": [],
+      "related": [
+        { "id": "original_access.direct_pts_delivery", "relation": "inspect_pts", "reason": "Request native PNG originals at selected view PTS." }
+      ],
+      "tools": ["evidence_views"],
+      "direct_access": true,
+      "delivers_images": false,
+      "kind": "research_candidate",
+      "availability_rule": { "required_tools_any": ["evidence_views"] }
+    },
+    "multidimensional_evidence.reference_sample": {
+      "id": "multidimensional_evidence.reference_sample",
+      "parent_id": "multidimensional_evidence",
+      "level": 2,
+      "name": "变化峰值与静默参照分离抽样（CR-07）",
+      "summary": "Optional CR-07 selector that picks peak positive change centers and nearby non-positive before/after reference PTS around them.",
+      "basis": "Measured predicate values on full/native clock: selects separated peak change centers (>= span/8 apart) and nearest non-positive before/after frames inside [span/16, span/4] preferring D6, 5Hz T, then full clock.",
+      "provides": "change_centers, paired before/after references, candidate sequence, generation_basis, parameters, limits, and result_ref (zero images delivered).",
+      "preconditions": "IC-01 Condition B or C + open video (optional; never mandatory and never replaces delivery_request or source_resample).",
+      "limits": "Candidate PTS suggestion only; requires variation on the chosen dimension and makes no claim of proven Agent comprehension gains.",
+      "children": [],
+      "related": [
+        { "id": "original_access.direct_pts_delivery", "relation": "view_sequence", "reason": "Deliver native PNG originals for selected change and reference PTS." }
+      ],
+      "tools": ["reference_sample"],
+      "direct_access": false,
+      "delivers_images": false,
+      "kind": "research_candidate",
+      "availability_rule": { "required_tools_any": ["reference_sample"] }
     },
     "multidimensional_evidence.wave": {
       "id": "multidimensional_evidence.wave",
@@ -554,8 +596,8 @@
       "name": "局部点对与运动一致性群体关系（含 R0/R3/R4）",
       "summary": "Query measured spatial support domains and scoped pairwise relations: short-span point-pair distance changes (R0) and coherent displacement group relations with/without global reference compensation (R3/R4).",
       "basis": "R0: forward-backward LK point pairs relative to median static background (approaching/separating). R3/R4: 24px-tile coherent LK/SIFT point groups (min 3 non-collinear points), with R4 adding phase/homography reference-plane compensation.",
-      "provides": "local_measurement domain masks/point groups and local_relation rows (approaching, separating, direction_changed, comotion, reference_maintained, stationary_context) with source roots and comparison frames.",
-      "preconditions": "Stage 18 Mode C or D with a signed studyBundle (channels local_measurement, local_relation on evidence_routes, or relation_figure2).",
+      "provides": "Figure 1 spatial sidecar support domains (native scale, pixel masks, edge context, projected point groups via local_measurement / candidate_regions) and Figure 2/local_relation rows with source roots and comparison frames.",
+      "preconditions": "Open video in IC-01 Condition B/C (enabled by default with spatial sidecar) or Stage 18 Mode C/D (routes.json).",
       "limits": "Measured on unrotated 320-wide grid over planned lag pairs (5/10 FPS, adjacent, ~0.20s, ~0.45s); describes image-plane point/group kinematics only, not physical identity.",
       "children": [],
       "related": [
@@ -705,19 +747,19 @@
       "summary": "Explore the hierarchical AMR investigation tree by time range or node_id, inspecting bounds, known PTS, stops, wave, links, or proofs.",
       "basis": "Session-isolated DACF-AMR tree initialized from signed source clock & planPath and persisted in SQLite v3 computation journal.",
       "provides": "Node bounds_pts, known_original_address_count, policy_hint, children, native_roi, scoped_calculations, and optional wave/links/proof.",
-      "preconditions": "Research AMR arm A2 (amrEnabled: true) + open video (detail='guide' works without node_id; arm A1 provides flat investigation_regions).",
-      "limits": "Stop hints describe policy/scope only; zero images delivered; nodes are isolated per agent session.",
+      "preconditions": "IC-01 Condition B/C + open video (or research AMR arm A2 with planPath; detail='guide' works without node_id).",
+      "limits": "Stop hints describe policy/scope only; zero images delivered; nodes are isolated per agent session/scope with SQLite persistence & memory fallback.",
       "children": [],
       "related": [
         { "id": "scope_refinement.amr_time_space_refine", "relation": "refine_node", "reason": "Subdivide a discovered node in time or space via amr_refine." },
         { "id": "spatial_relation_evidence.evidence_graph_links", "relation": "node_routes", "reason": "Pass amr_node_id to evidence_routes to inspect linked evidence inside node bounds." },
         { "id": "original_access.direct_pts_delivery", "relation": "read_node_pts", "reason": "Read exact known_pts or bounds_pts directly as native PNGs." }
       ],
-      "tools": ["amr_query", "investigation_regions"],
+      "tools": ["amr_query", "amr_scope", "investigation_regions"],
       "direct_access": true,
       "delivers_images": false,
       "kind": "research_candidate",
-      "availability_rule": { "required_tools_any": ["amr_query", "investigation_regions"] }
+      "availability_rule": { "required_tools_any": ["amr_query", "amr_scope", "investigation_regions"] }
     },
     "scope_refinement.amr_time_space_refine": {
       "id": "scope_refinement.amr_time_space_refine",
@@ -725,9 +767,9 @@
       "level": 2,
       "name": "时间二分与空间四分细化计算（AMR 细化）",
       "summary": "Subdivide an AMR node in time (midpoint bisection) or space (quadrant split inside native_xywh) and run pixel calculations without delivering images.",
-      "basis": "Time mode: bisects [lo, hi] at midpoint or chosen interior PTS using visual_compare (whole frame) or compare_object_views (with ROI). Space mode: compares >=2 node PTS in native_xywh via compare_object_views and spawns 4 quadrant child scopes.",
+      "basis": "Time mode: bisects [lo, hi] at midpoint or chosen interior PTS using visual_compare (whole frame) or compare_object_views (with ROI). Space mode: compares >=2 node PTS in native_xywh via compare_object_views and spawns 4 quadrant child scopes (supports nested time<->space refinement).",
       "provides": "Child node IDs, source_address_roots, scoped_calculations (result_refs), temporal/geometry summaries, cache_hit, and images: [].",
-      "preconditions": "Research AMR arm A2 (amrEnabled: true) + open video + existing node_id (space mode needs >=2 PTS and in-bounds integer native_xywh >=2x2).",
+      "preconditions": "IC-01 Condition B/C + open video + existing node_id (space mode needs >=2 PTS and in-bounds integer native_xywh >=2x2).",
       "limits": "Computes internal pixels without marking frames watched (observation_images_delivered: 0); parent/sibling measurements remain context only; spatial mode requires explicit crop/delivery separately.",
       "children": [],
       "related": [
@@ -1546,12 +1588,12 @@
       "known_limits": "Stage 18 channels require Mode C/D signed studyBundle; amr_node_id requires AMR arm A2."
     },
     "amr_query": {
-      "module": "research_amr",
+      "module": "amr_runtime",
       "kind": "research_candidate",
-      "registration_condition": "research/amr/index.mjs with arm='A2' (or Stage 18 with amrEnabled: true)",
+      "registration_condition": "IC-01 Condition B/C (amrEnabled !== false) or research/amr/index.mjs arm A2",
       "delivers_images": false,
       "image_kind": "none",
-      "requires_prior": ["video_open (for node/range queries; detail='guide' needs none)", "planPath"],
+      "requires_prior": ["video_open (for node/range queries; detail='guide' needs none)"],
       "when": "Explore a source time range or exact AMR tree node ID, with optional detail proof, wave, links, or guide.",
       "example": { "start": 0, "end": 2 },
       "recovery": "First query by time range to find valid node_id values, then pass one exact node_id.",
@@ -1559,23 +1601,71 @@
       "boundary": "Indexes computed evidence and source addresses; stop hints describe policy/scope only and deliver zero images.",
       "capability_ids": ["scope_refinement.amr_tree_query"],
       "related_capabilities": ["scope_refinement.amr_time_space_refine", "spatial_relation_evidence.evidence_graph_links", "original_access.direct_pts_delivery"],
-      "known_limits": "Session-isolated tree; unavailable in formal v0.6.0 or when amrEnabled is false."
+      "known_limits": "Session/scope-isolated tree persisted in SQLite with memory fallback; zero automatic image delivery."
     },
     "amr_refine": {
-      "module": "research_amr",
+      "module": "amr_runtime",
       "kind": "research_candidate",
-      "registration_condition": "research/amr/index.mjs with arm='A2' (or Stage 18 with amrEnabled: true)",
+      "registration_condition": "IC-01 Condition B/C (amrEnabled !== false) or research/amr/index.mjs arm A2",
       "delivers_images": false,
       "image_kind": "none",
-      "requires_prior": ["video_open", "planPath", "existing node_id"],
-      "when": "Organize a temporal midpoint bisection or native-pixel quadrant comparison under a known AMR node.",
+      "requires_prior": ["video_open", "existing node_id"],
+      "when": "Organize a temporal midpoint bisection, native-pixel quadrant comparison, or nested refinement under a known AMR node.",
       "example": { "node_id": "source", "mode": "time", "reason": "Inspect an interior midpoint without automatic image delivery." },
       "recovery": "For mode='space', pass >=2 exact PTS within node bounds and an integer native_xywh (>=2x2) inside parent ROI; never pass crop_pts.",
       "next_suggested_tool": "delivery_request",
       "boundary": "Computes internal pixels and returns computation result_refs and source addresses with zero observation images delivered.",
       "capability_ids": ["scope_refinement.amr_time_space_refine"],
       "related_capabilities": ["scope_refinement.stored_result_detail", "original_access.direct_pts_delivery", "original_access.localized_crop"],
-      "known_limits": "Unavailable in formal v0.6.0 or when amrEnabled is false; observation images must be requested separately."
+      "known_limits": "Unavailable in Condition A or when amrEnabled is false; observation images must be requested separately."
+    },
+    "amr_scope": {
+      "module": "ic01_tools",
+      "kind": "research_candidate",
+      "registration_condition": "IC-01 Condition B/C",
+      "delivers_images": false,
+      "image_kind": "none",
+      "requires_prior": ["video_open"],
+      "when": "Scope or attach an AMR tree node over bounds_pts/roi with optional DACF cumulative-MAD gap advisory, optionally triggering refinement.",
+      "example": { "bounds_pts": [0, 1000], "level": "nested", "include_dacf_advisory": true },
+      "recovery": "Supply two ordered exact source PTS in bounds_pts; follow returned amr_node_id in amr_query or amr_refine.",
+      "next_suggested_tool": "amr_refine",
+      "boundary": "Delivers zero automatic images and preserves all original frame access.",
+      "capability_ids": ["scope_refinement.amr_tree_query"],
+      "related_capabilities": ["scope_refinement.amr_time_space_refine", "original_access.direct_pts_delivery"],
+      "known_limits": "DACF advisory is experimental and non-gating."
+    },
+    "evidence_views": {
+      "module": "ic01_tools",
+      "kind": "research_candidate",
+      "registration_condition": "IC-01 Condition B/C",
+      "delivers_images": false,
+      "image_kind": "none",
+      "requires_prior": ["video_open"],
+      "when": "Inspect read-only catalog/route projections or apply optional CR-05 ordering strategies (temporal domain, shared root, endpoints, combined, evolution).",
+      "example": { "view": "all", "strategy": "cr05" },
+      "recovery": "Read stored projection details via evidence_detail; omit strategy for default chronological read-only views.",
+      "next_suggested_tool": "delivery_request",
+      "boundary": "Zero image decoding cost; ordering strategies never hide or gate source addresses.",
+      "capability_ids": ["multidimensional_evidence.views"],
+      "related_capabilities": ["multidimensional_evidence.catalog", "original_access.direct_pts_delivery"],
+      "known_limits": "Absent in Condition A; metadata projection only."
+    },
+    "reference_sample": {
+      "module": "ic01_tools",
+      "kind": "research_candidate",
+      "registration_condition": "IC-01 Condition B/C",
+      "delivers_images": false,
+      "image_kind": "none",
+      "requires_prior": ["video_open"],
+      "when": "Optional CR-07 helper to select separated peak change-center PTS and before/after non-positive reference PTS.",
+      "example": { "dimension": "D2", "max_centers": 2 },
+      "recovery": "Pass an indexed dimension D1-D6; read returned sequence PTS via delivery_request.",
+      "next_suggested_tool": "delivery_request",
+      "boundary": "Optional candidate PTS metadata only (zero images, no mandatory gating, no unverified comprehension claim).",
+      "capability_ids": ["multidimensional_evidence.reference_sample"],
+      "related_capabilities": ["original_access.direct_pts_delivery", "original_access.interval_resample"],
+      "known_limits": "Requires measured predicate variation on the chosen dimension."
     },
     "investigation_regions": {
       "module": "research_amr",

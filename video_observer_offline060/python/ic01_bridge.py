@@ -76,6 +76,7 @@ IC01_ATTRIBUTES = (
     "R3",
     "R4",
     "E",
+    "spatial",
     "amr",
     "dacf",
     "resample",
@@ -85,6 +86,13 @@ IC01_ATTRIBUTES = (
     "validated_reference",
     "zero_auto_attach",
     "physical_identity",
+    "local_change_detection",
+    "spatial_context_support",
+    "temporal_evolution_tracking",
+    "hierarchical_refinement",
+    "separated_reference_candidates",
+    "ordered_retrieval_views",
+    "pixel_level_verification",
 )
 
 
@@ -94,57 +102,84 @@ def _build_ic01_catalog(prediloom_mod, *, disabled=(), enabled_relations=None):
     profiles = (
         CapabilityProfile(
             "catalog_search",
-            frozenset({"D1", "D2", "D3", "D4", "D5", "D6", "clock", "full_source", "zero_auto_attach"}),
+            frozenset({
+                "D1", "D2", "D3", "D4", "D5", "D6", "clock", "full_source",
+                "zero_auto_attach", "local_change_detection",
+            }),
             methods=("catalog_search", "wave_query"),
             weight_ref="catalog_search",
         ),
         CapabilityProfile(
             "evidence_views",
-            frozenset({"D1", "D2", "D3", "D4", "D5", "D6", "clock", "R0", "R3", "R4", "E", "views", "zero_auto_attach"}),
+            frozenset({
+                "D1", "D2", "D3", "D4", "D5", "D6", "clock", "R0", "R3", "R4", "E", "spatial",
+                "views", "zero_auto_attach", "ordered_retrieval_views", "local_change_detection",
+            }),
             methods=("evidence_views",),
             weight_ref="evidence_views",
         ),
         CapabilityProfile(
             "evidence_routes_local",
-            frozenset({"clock", "R0", "R3", "R4", "validated_reference", "zero_auto_attach"}),
+            frozenset({
+                "clock", "R0", "R3", "R4", "spatial", "validated_reference",
+                "zero_auto_attach", "spatial_context_support", "local_change_detection",
+            }),
             unknown_attributes=frozenset({"physical_identity"}),
             methods=("evidence_routes", "relation_figure2"),
             weight_ref="evidence_routes_local",
         ),
         CapabilityProfile(
             "evidence_routes_evolution",
-            frozenset({"clock", "R3", "R4", "E", "validated_reference", "zero_auto_attach"}),
+            frozenset({
+                "clock", "R3", "R4", "E", "validated_reference",
+                "zero_auto_attach", "temporal_evolution_tracking",
+            }),
             unknown_attributes=frozenset({"physical_identity"}),
             methods=("evidence_routes",),
             weight_ref="evidence_routes_evolution",
         ),
         CapabilityProfile(
             "context_resample",
-            frozenset({"D1", "D2", "D3", "D4", "D5", "D6", "clock", "resample", "sparse_context", "zero_auto_attach"}),
+            frozenset({
+                "D1", "D2", "D3", "D4", "D5", "D6", "clock", "resample",
+                "sparse_context", "zero_auto_attach", "local_change_detection",
+            }),
             methods=("context_resample",),
             weight_ref="context_resample",
         ),
         CapabilityProfile(
+            "reference_sample",
+            frozenset({
+                "D2", "D6", "clock", "resample", "zero_auto_attach",
+                "local_change_detection", "separated_reference_candidates",
+            }),
+            methods=("reference_sample",),
+            weight_ref="reference_sample",
+        ),
+        CapabilityProfile(
             "amr_scope",
-            frozenset({"clock", "amr", "dacf", "zero_auto_attach"}),
-            methods=("amr_scope",),
+            frozenset({
+                "clock", "amr", "dacf", "zero_auto_attach",
+                "hierarchical_refinement", "temporal_evolution_tracking",
+            }),
+            methods=("amr_query", "amr_refine", "amr_scope"),
             weight_ref="amr_scope",
         ),
         CapabilityProfile(
             "delivery_request",
-            frozenset({"clock", "native_original"}),
+            frozenset({"clock", "native_original", "pixel_level_verification"}),
             methods=("delivery_request",),
             weight_ref="delivery_request",
         ),
         CapabilityProfile(
             "source_resample",
-            frozenset({"clock", "resample", "native_original"}),
+            frozenset({"clock", "resample", "native_original", "pixel_level_verification"}),
             methods=("source_resample",),
             weight_ref="source_resample",
         ),
         CapabilityProfile(
             "visual_compare",
-            frozenset({"clock", "zero_auto_attach"}),
+            frozenset({"clock", "zero_auto_attach", "spatial_context_support"}),
             unknown_attributes=frozenset({"physical_identity"}),
             methods=("visual_compare", "compare_object_views"),
             weight_ref="visual_compare",
@@ -159,7 +194,7 @@ def _build_ic01_catalog(prediloom_mod, *, disabled=(), enabled_relations=None):
     )
     suppressed = set(disabled)
     if enabled_relations is not None:
-        suppressed.update({"R0", "R3", "R4", "E"} - set(enabled_relations))
+        suppressed.update({"R0", "R3", "R4", "E", "spatial"} - set(enabled_relations))
         if "R4" not in enabled_relations:
             suppressed.add("validated_reference")
     if suppressed:
@@ -171,20 +206,35 @@ def _build_ic01_catalog(prediloom_mod, *, disabled=(), enabled_relations=None):
 DIMENSIONS = tuple(f"D{i}" for i in range(1, 7))
 COMPOUND_WEIGHTS = tuple(f"{a}_{op}_{b}" for a in DIMENSIONS for b in DIMENSIONS for op in ("AND", "OR"))
 ATTRIBUTE_DESCRIPTIONS = dict(zip(IC01_ATTRIBUTES, (
-    "局部残差：原始邻域配准后可见的局部变化，不给出对象身份。",
-    "局部配对差异：比较可用的真实源端点注册后有差异。",
-    "稳定边附近的局部残差：借助重复边定位局部变化。",
-    "视图平移：图像全局二维平移测量，不等于物理运镜。",
-    "证据缺口或注册冲突：可调查的间隔或测量限制。",
-    "离散时间锚：相对于分析窗覆盖时间范围，不是变化判据。",
-    "真实源 PTS 和 time_base。", "合法的完整源时钟范围。",
-    "近跨度点对距离变化。", "位移相容的二维结构组。",
-    "通过当前二维支持检查的参照。", "用中间像素支持的离散关系演化。",
-    "按时间或空间界定局部检查。", "可选累积差异范围建议。",
-    "在现有证据或合法原片范围内选择候选。", "按实际 PTS 间隔重新计算稀疏序列。",
-    "显式交付原生尺寸原图。", "按时间、维度或根投影已有证据。",
-    "受条件约束的实测二维参照依据。", "元数据操作自动交付零张原图。",
-    "物理身份未由二维证据确定。",
+    "局部残差（D1）：与相邻帧对齐中值相比的可见局部变化像素块，用于发现局部异常区域，不给出物理对象身份。",
+    "邻帧配对差异（D2）：相邻真实源端点配准后的局部显著对比区域，适合定位发生局部变化的时间端点。",
+    "稳定边附近变化（D3）：围绕可重复静态边定位局部残差与边上下文关系，适合核对静态参照物旁的局部变化。",
+    "全帧平移测量（D4）：相邻源帧之间的二维相位平移量，用于感知画面整体平移或视点漂移，不直接等于物理运镜。",
+    "不可配准或遮挡缺口（D5）：标记未通过配准的大幅变化或起止区间内可再测量的中间空白。",
+    "均匀时间覆盖锚点（D6）：沿真实源时间轴均匀分布的端到端采样点，用于时间覆盖与参照补齐。",
+    "真实源 PTS 与 time_base（clock）：所有检索、对齐、测量与原图交付共享同一准确源时钟。",
+    "完整合法源时钟池（full_source）：不截断短/长间隔内的任何真实源帧，可按任意合法 PTS 访问原片。",
+    "近跨度点对距离变化（R0）：经静态背景中值减除后的近邻点对靠近/分离距离变化。",
+    "位移一致结构组（R3）：24px 网格上具有相容二维位移的局部特征点群，可检出同动或分离。",
+    "全局参照稳健结构组（R4）：在相位/单应参照模型检查后仍保持或变化的结构组。",
+    "跨帧离散关系演化（E）：经全部中间帧像素连续追踪确认的关系状态序列。",
+    "Figure 1 空间侧车支持域（spatial）：Stage 12/18 像素支持掩码、边缘变化与投影点群及原图缩放绑定。",
+    "自适应层次调查树（amr）：维护父子节点、执行时间二分与空间四分/嵌套实测及 SQLite 持久化的能力。",
+    "累积差异缺口建议（dacf）：无图自动推荐需优先细化调查的累积残差时间窗口。",
+    "跨条件与自由密度重采样（resample）：按当前上下文、稀疏步长或任意时间密度重新采样或评估。",
+    "稀疏真实时钟邻域上下文（sparse_context）：在缩减后的非均匀真实 PTS 子集上重新执行二维邻域配准测量。",
+    "原生无损原图读取（native_original）：直接以原生分辨率交付未经裁切篡改的真实原片 PNG。",
+    "多视图只读索引投影（views）：零出图成本下按时间、维度、时间域、空间栅格、共享根、端点或 CR-05 排序读取索引。",
+    "条件约束实测二维参照（validated_reference）：带局部像素与对照边界检查的二维参考支持。",
+    "元数据操作零自动附图（zero_auto_attach）：所有检索、路由、测量与建议调用都不会隐式塞入图片。",
+    "物理身份（physical_identity）：所有二维测量与追踪结果对物理物体唯一身份保持 unknown，需人工或原图复核。",
+    "【信息需求】发现局部表面/位置视觉变化：查找在配准后出现局部对比或残差变化的片段与区域。",
+    "【信息需求】核对局部区域与周边环境空间关系：获取局部支持掩码、邻近静态边、点群关系与全局参照补偿。",
+    "【信息需求】追踪跨时点演化与状态转移：获取离散状态变化序列（如靠近、分离、维持参照）及其支撑帧。",
+    "【信息需求】逐步收敛时间或空间调查范围：对不确定片段执行时间二分、空间四分及嵌套子区间实测与节点回查。",
+    "【信息需求】构造变化峰值与前后静默对照样本：在低图成本下自动选出峰值变化帧及其前/后非变化参照帧组合。",
+    "【信息需求】按时间域、共享根或端点组织线索顺序：按多维线索（CR-05 时间域/共享根/端点/演化序）优先排序候选项。",
+    "【信息需求】直接读取原始清晰画面进行视觉核验：交付任意合法源 PTS 原图或明确局部放大裁切图。",
 ), strict=True))
 
 
@@ -324,7 +374,61 @@ def handle_operation(operation: str, req: dict) -> dict:
             start_pts=req.get("start_pts"),
             end_pts=req.get("end_pts"),
             root=req.get("root"),
+            strategy=req.get("strategy"),
         )
+
+    if operation == "reference_sample":
+        _ensure_importable("evidenweft_runtime", req.get("evidenweftPath"), "EVIDENWEFT_PATH", "EvidenWeft")
+        from evidenweft_runtime import sample_references, time_pool
+
+        manifest, _, _ = _inputs(req)
+        if manifest is None:
+            raise ValueError("manifest_path is required for reference_sample")
+        dim = req.get("dimension", "D2")
+        if dim not in DIMENSIONS:
+            raise ValueError(f"Unsupported dimension {dim!r}; expected one of {DIMENSIONS}")
+        max_centers = int(req.get("max_centers", 2))
+        if not 1 <= max_centers <= 8:
+            raise ValueError("max_centers must be between 1 and 8")
+        inventory, reused = _inventory(req, manifest)
+        points = inventory["points"]
+        pools = {"D6": list(inventory["nominations"]["D6"]), "T": time_pool(inventory["clock"])}
+        bounds = req.get("bounds_pts")
+        if bounds is not None:
+            if len(bounds) != 2 or int(bounds[0]) >= int(bounds[1]):
+                raise ValueError("bounds_pts must be [lo_pts, hi_pts] with lo_pts < hi_pts")
+            lo, hi = int(bounds[0]), int(bounds[1])
+            points = {p: row for p, row in points.items() if lo <= p <= hi}
+            pools = {k: [p for p in v if lo <= p <= hi] for k, v in pools.items()}
+        known_pts = [int(p) for p in req.get("known_pts", ())]
+        res = sample_references(points, pools, known_pts=known_pts, dimension=dim, max_centers=max_centers)
+        return res | {
+            "source_sha256": manifest["video_sha256"],
+            "time_base": manifest["time_base"],
+            "dimension": dim,
+            "max_centers": max_centers,
+            "known_pts": known_pts,
+            "bounds_pts": bounds,
+            "generation_basis": (
+                f"CR-07 change-reference separation: ranks positive {dim} frames (separated by >= span/8, skipping known_pts) "
+                f"as change centers, then selects nearest non-positive frames inside [span/16, span/4] before/after each center "
+                "from D6 anchors, 5 Hz periodic time_pool, or full source clock."
+            ),
+            "parameters": {
+                "dimension": dim,
+                "max_centers": max_centers,
+                "known_pts_count": len(known_pts),
+                "min_center_separation_fraction": 0.125,
+                "reference_window_fraction": [0.0625, 0.25],
+                "pool_preference": ["D6", "T", "clock"],
+            },
+            "limits": (
+                "Optional candidate-PTS selector (zero automatic images). Requires measured variation on the chosen dimension; "
+                "empty references never mean no reference exists, and no claim of improved Agent comprehension is implied."
+            ),
+            "automatic_attachments": 0,
+            "native_measurement_cache_hit": reused,
+        }
 
     if operation == "resample":
         _ensure_importable("evidenweft_runtime", req.get("evidenweftPath"), "EVIDENWEFT_PATH", "EvidenWeft")

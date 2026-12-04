@@ -152,7 +152,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
 
   tool(
     'evidence_views',
-    'Read-only multi-view projections over the open video catalog and relation routes (time, dimension, temporal_ranges, spatial, common_root, endpoints, evolution_orders, combined, or all). Zero image cost.',
+    'Read-only multi-view projections over the open video catalog and relation routes (time, dimension, temporal_ranges, spatial, common_root, endpoints, evolution_orders, combined, or all), with optional CR-05 retrieval ordering strategies. Zero image cost.',
     {
       view: {
         type: 'string',
@@ -162,6 +162,22 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
       start_pts: { type: 'integer' },
       end_pts: { type: 'integer' },
       root: { type: 'string' },
+      strategy: {
+        type: 'string',
+        enum: [
+          'default',
+          'cr05',
+          'cr05_time',
+          'cr05_dimension',
+          'cr05_temporal_domain',
+          'cr05_spatial',
+          'cr05_common_root',
+          'cr05_endpoints',
+          'cr05_combined',
+          'cr05_evolution_orders',
+        ],
+        description: 'Optional CR-05 ordering strategy (temporal domain, shared root, endpoints, etc.) without altering default views.',
+      },
     },
     [],
     async (exec, args = {}) => {
@@ -170,7 +186,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
       const binding = await source(exec)
       const full = await runBridge(runPython, config, 'views', {
         ...binding, view: args.view ?? 'all', dimension: args.dimension,
-        start_pts: args.start_pts, end_pts: args.end_pts, root: args.root,
+        start_pts: args.start_pts, end_pts: args.end_pts, root: args.root, strategy: args.strategy,
       }, exec.signal)
       const result_ref = await saveResult(b, 'ic01_view', {
         ...full, session_scope: ic01ScopeId(exec), data_version: binding.data_version,
@@ -182,11 +198,56 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
             : (n && typeof n === 'object' ? {keys: Object.keys(n).length} : n)]))
         return v
       }
-      const {views, data, ...metadata} = full
-      return {...metadata, result_ref, ...(views ? {
-        views: Object.fromEntries(Object.entries(views).map(([name, v]) => [name, summary(v)])),
-      } : {data: summary(data)})}
+      const {views, data, cr05_orders, cr05_evolution_orders, ordered_pts, ...metadata} = full
+      return {
+        ...metadata,
+        result_ref,
+        ...(ordered_pts ? { ordered_pts_count: ordered_pts.length, ordered_pts: ordered_pts.slice(0, 32) } : {}),
+        ...(cr05_orders ? { cr05_orders: summary(cr05_orders) } : {}),
+        ...(cr05_evolution_orders ? { cr05_evolution_orders: summary(cr05_evolution_orders) } : {}),
+        ...(views ? {
+          views: Object.fromEntries(Object.entries(views).map(([name, v]) => [name, summary(v)])),
+        } : { data: summary(data) }),
+      }
 
+    },
+  )
+
+  tool(
+    'reference_sample',
+    'Optional CR-07 helper selecting peak change-center PTS and separated non-positive before/after reference PTS on native inventory. Delivers zero images and does not replace source_resample or delivery_request.',
+    {
+      dimension: { type: 'string', enum: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'], description: 'Target measured predicate dimension (default D2).' },
+      max_centers: { type: 'integer', description: 'Maximum separated peak change centers (1..8, default 2).' },
+      known_pts: { type: 'array', items: { type: 'integer' }, description: 'Optional source PTS already inspected/excluded from new centers.' },
+      bounds_pts: { type: 'array', items: { type: 'integer' }, description: 'Optional [lo_pts, hi_pts] restriction.' },
+    },
+    [],
+    async (exec, args = {}) => {
+      const b = bindingFor(exec)
+      await assertSource(b)
+      const binding = await source(exec)
+      const full = await runBridge(runPython, config, 'reference_sample', {
+        ...binding,
+        dimension: args.dimension ?? 'D2',
+        max_centers: args.max_centers ?? 2,
+        known_pts: args.known_pts ?? [],
+        bounds_pts: args.bounds_pts,
+      }, exec.signal)
+      const result_ref = await saveResult(b, 'ic01_reference_sample', {
+        ...full, session_scope: ic01ScopeId(exec), data_version: binding.data_version,
+      })
+      await b.ledger.append({
+        at: new Date().toISOString(),
+        event: 'reference_sample',
+        video_sha256: b.manifest.video_sha256,
+        dimension: full.dimension,
+        change_centers: full.change_centers,
+        sequence_count: full.sequence.length,
+        automatic_attachments: 0,
+        result_ref,
+      })
+      return { ...full, result_ref }
     },
   )
 

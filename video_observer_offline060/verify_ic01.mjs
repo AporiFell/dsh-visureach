@@ -240,10 +240,26 @@ assert.equal(expMulti.disclosure_status, 'dynamic_session_registration')
 assert.ok(dynHost.visible(agentA).has('wave_query'))
 assert.ok(dynHost.visible(agentA).has('evidence_views'))
 assert.ok(dynHost.visible(agentA).has('context_resample'))
+assert.ok(dynHost.visible(agentA).has('reference_sample'))
 assert.ok(!dynHost.visible(agentB).has('evidence_views'), 'Session B must remain isolated')
+assert.ok(!dynHost.visible(agentB).has('reference_sample'), 'Session B must remain isolated')
 const waveRes = await dynHost.call(agentA, 'wave_query', { page_size: 4 })
 assert.equal(typeof waveRes.cues, 'string')
 assert.ok(typeof waveRes.matched === 'number')
+
+const needReq = await dynHost.call(agentA, 'requirement_query', {
+  questions: [{ terms: ['separated_reference_candidates', 'hierarchical_refinement'], operator: 'any', answer: 'yes' }],
+  mode: 'progressive',
+})
+assert.ok(needReq.compatible.some((c) => c.id === 'reference_sample'))
+assert.ok(needReq.compatible.some((c) => c.id === 'amr_scope'))
+assert.ok(needReq.attribute_descriptions.separated_reference_candidates.includes('【信息需求】'))
+
+const refSample = await dynHost.call(agentA, 'reference_sample', { dimension: 'D2', max_centers: 2 })
+assert.equal(refSample.automatic_attachments, 0)
+assert.ok(typeof refSample.generation_basis === 'string' && refSample.generation_basis.includes('CR-07'))
+assert.ok(refSample.parameters && typeof refSample.limits === 'string')
+assert.ok(Array.isArray(refSample.sequence))
 
 const expRel = await dynHost.call(agentA, 'observer_guide', { capability: 'spatial_relation_evidence' })
 assert.ok(dynHost.visible(agentA).has('evidence_routes'))
@@ -257,10 +273,20 @@ const expLedger = await dynHost.call(agentA, 'observer_guide', { capability: 'ob
 assert.ok(dynHost.visible(agentA).has('observation_record'))
 assert.ok(dynHost.visible(agentA).has('claim_verify'))
 
-// Step 5: Read-only multi-view projection, Figure 1 spatial sidecar & relation routes (zero images!)
+// Step 5: Read-only multi-view projection, optional CR-05 strategies, Figure 1 spatial sidecar & relation routes (zero images!)
 const viewsRes = await dynHost.call(agentA, 'evidence_views', { view: 'all' })
 assert.equal(viewsRes.image_cost, 0)
+assert.equal(viewsRes.strategy, 'default')
 assert.ok(viewsRes.views.combined.endpoint_routes > 0)
+
+const viewsCr05 = await dynHost.call(agentA, 'evidence_views', { view: 'all', strategy: 'cr05' })
+assert.equal(viewsCr05.image_cost, 0)
+assert.equal(viewsCr05.strategy, 'cr05')
+assert.ok(viewsCr05.cr05_orders.temporal_ranges.count > 0)
+assert.ok(viewsCr05.cr05_orders.common_root.count >= 0)
+const viewsCr05Ep = await dynHost.call(agentA, 'evidence_views', { view: 'endpoints', strategy: 'cr05_endpoints' })
+assert.equal(viewsCr05Ep.strategy, 'cr05_endpoints')
+assert.ok(Array.isArray(viewsCr05Ep.ordered_pts))
 
 const routesMeas = await dynHost.call(agentA, 'evidence_routes', { channel: 'local_measurement', page_size: 10 })
 assert.ok(routesMeas.items.length > 0, 'Expected live local_measurement spatial sidecar routes on synthetic video')
@@ -435,7 +461,7 @@ applyIc01(staticHost.ctx, {
   amrJournal: false,
 })
 const staticAgent = staticHost.makeAgent('static-fallback')
-assert.equal(staticHost.visible(staticAgent).size, 39, 'Static fallback must register all 39 IC-01 tools upfront')
+assert.equal(staticHost.visible(staticAgent).size, 40, 'Static fallback must register all 40 IC-01 tools upfront')
 const reopened = await staticHost.call(staticAgent, 'video_open', { path: videoPath })
 assert.equal(reopened.reused_index, true, 'Reopening same video with same params must reuse cache')
 const [conc1, conc2] = await Promise.all([
@@ -491,7 +517,7 @@ const mcpProc = spawnSync('node', [join(HERE, 'mcp_stdio.js'), mcpCfgPath, out],
 assert.equal(mcpProc.status, 0, mcpProc.stderr)
 const mcpResponses = mcpProc.stdout.trim().split('\n').map((l) => JSON.parse(l))
 assert.equal(mcpResponses[0].result.serverInfo.version, '0.7.0-ic01')
-assert.equal(mcpResponses[1].result.tools.length, 39)
+assert.equal(mcpResponses[1].result.tools.length, 40)
 const mcpReqData = JSON.parse(mcpResponses[2].result.content[0].text)
 assert.equal(mcpReqData.mode, 'progressive')
 assert.ok(mcpReqData.compatible.length >= 2)
