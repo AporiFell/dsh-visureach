@@ -53,8 +53,10 @@ function preview(value) {
   if (value.recheck?.observations) summary.recheck = { ...value.recheck, observations: { count: value.recheck.observations.length } }
   if (value.channels) {
     const { sift, local, phase, photometry, hsv_total_variation, edge_xor_fraction_unregistered } = value.channels
+    const firstRegion = local.regions[0]?.bbox
     summary.channels = { sift: { verified: sift.verified, inlier_count: sift.inlier_count, reason: sift.reason },
-      local: { state: local.state, region_count: local.regions.length, first_region: local.regions[0]?.bbox },
+      local: { state: local.state, region_count: local.regions.length,
+        ...(firstRegion === undefined ? {} : { first_region: firstRegion }) },
       phase: { registration_valid: phase.registration_valid, dx: phase.dx, dy: phase.dy, residual_mad: phase.residual_mad },
       photometry: { supported: photometry.supported, reason: photometry.reason }, hsv_total_variation, edge_xor_fraction_unregistered }
   }
