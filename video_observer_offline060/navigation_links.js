@@ -218,7 +218,8 @@ export function installNavigationLinks(tool, config, { backend, page, loadResult
         try { ({ data } = await get(ref)) } catch (error) { ignored.push({ result_ref: ref, reason: error.message }); continue }
         const clue = (start, end, label, extra = {}) => add({ channel, start, end, label, result_ref: ref,
           roots: [ref, ...(extra.roots ?? [])], pts: extra.pts ?? null,
-          relation: extra.relation ?? null, index_layer: extra.index_layer ?? null, candidate_ids: extra.candidate_ids,
+          relation: extra.relation ?? null, index_layer: extra.index_layer ?? null,
+          ...(extra.candidate_ids !== undefined ? { candidate_ids: extra.candidate_ids } : {}),
           support: channel === 'computed' ? 'stored calculation, inspect scope' : 'retrieval or text clue; use originals for visual claims' })
         if (channel === 'ocr' && data.source_frame) for (const item of data.items ?? []) {
           const { seconds, pts } = data.source_frame
@@ -230,7 +231,7 @@ export function installNavigationLinks(tool, config, { backend, page, loadResult
         if (channel === 'semantic') for (const item of data.all_scores ?? []) clue(item.seconds, item.seconds, data.query, { pts: item.pts, roots: item.evidence_roots })
         if (channel === 'computed') {
           for (const f of sourceMoments(data)) clue(f.seconds, f.seconds, call.tool, { pts: f.pts,
-            roots: [frameRoot(b, f), ...(data.root ? [data.root] : [])], candidate_ids: data.candidate_id ? [data.candidate_id] : undefined })
+            roots: [frameRoot(b, f), ...(data.root ? [data.root] : [])], ...(data.candidate_id ? { candidate_ids: [data.candidate_id] } : {}) })
           if (data.requested_range) clue(...data.requested_range, call.tool)
           if (call.tool === 'relation_figure2' && data.figure2) {
             const at = timeFrames.get(data.pts)
@@ -285,7 +286,8 @@ export function installNavigationLinks(tool, config, { backend, page, loadResult
         ...(b.manifest.analysis_status === 'uncomputed' && channels.length ? {
           computation: b.demand?.coverage ?? (bounds === null ? 'no_source_pts' : 'disabled_or_uncomputed'),
           computation_cache_hit: b.demand?.cache_hit ?? false,
-        } : {}), unavailable_result_refs: ignored, missing_endpoints: missing, nomination_comparison,
+        } : {}), unavailable_result_refs: ignored, missing_endpoints: missing,
+        ...(nomination_comparison !== undefined ? { nomination_comparison } : {}),
         scope: 'Union of existing metadata and receipts. Each unique time remains queryable. A neighbor, text hit or same root makes a route, not independent visual corroboration.' }
     })
 }
