@@ -624,7 +624,7 @@ async function decodeFrame(binding, config, sourceFrame, target, signal) {
     '-i', binding.manifest.video_path,
     '-map', '0:v:0', '-vf', filter,
     '-fps_mode', 'passthrough', '-frames:v', '1', '-y', target,
-  ], signal, dirname(target))
+  ], signal, HERE)
   if (!existsSync(target)) {
     throw new Error(`source frame ${sourceFrame} could not be decoded from the original video`)
   }
@@ -641,7 +641,7 @@ async function verifiedSeek(binding, config, indices, output, signal) {
   try {
     const {stderr} = await run(config.ffmpegPath || 'ffmpeg', ['-hide_banner','-loglevel','info','-xerror','-ss',String(begins),'-copyts',
       '-noautorotate','-i',binding.manifest.video_path,'-map','0:v:0','-vf',`select=${select},showinfo,format=rgb24`,
-      '-fps_mode','passthrough','-start_number','0','-frames:v',String(pts.length),'-y',output],signal,dirname(output))
+      '-fps_mode','passthrough','-start_number','0','-frames:v',String(pts.length),'-y',output],signal,HERE)
     const received = [...stderr.matchAll(/\bpts:\s*(-?\d+)\s+pts_time:/g)].map((m)=>Number(m[1]))
     const base = /config in time_base: ([\d/]+)/.exec(stderr)?.[1]
     if (base !== binding.manifest.time_base || received.length !== pts.length || received.some((p,i)=>p!==pts[i])) return false
@@ -691,7 +691,7 @@ async function nativeBatch(binding, config, rows, signal) {
       for (const file of await readdir(stage)) await rm(join(stage,file),{force:true})
       await run(config.ffmpegPath || 'ffmpeg', ['-v', 'error', '-xerror', '-noautorotate', '-i', binding.manifest.video_path,
         '-map', '0:v:0', '-vf', `select=${filter},format=rgb24`, '-fps_mode', 'passthrough', '-start_number', '0',
-        '-frames:v', String(missing.length), join(stage, '%d.png')], signal, stage)
+        '-frames:v', String(missing.length), join(stage, '%d.png')], signal, HERE)
     }
     await assertSource(binding)
     const images = await readdir(stage)

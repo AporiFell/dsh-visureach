@@ -102,6 +102,7 @@ export async function resolveDemand(binding, plan, { config, signal, bridge, cat
       ...(receipt.relations ? { routes_path: join(folder, 'routes.json') } : {}) },
     manifest: hasCatalog ? {
       ...manifest, catalog_path: join(folder, 'catalog.json'),
+      native_cache_dir: manifest.native_cache_dir ?? join(root, 'native'),
       analysis_path: spec.analysis_rasters ? join(folder, 'analysis') : null,
       pool: manifest.pool.map(row => ({ ...row, in_catalog: nominated.has(row.frame_id) })),
     } : manifest,
