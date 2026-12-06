@@ -1,0 +1,95 @@
+{
+  "benchmark": "VisuReach-BM01",
+  "lock_version": "2.0.0-post-r1-opt",
+  "updated_at": "2026-12-05T18:15:00+08:00",
+  "baseline_frozen": {
+    "description": "Unmodified Round 1 baseline preserved for audit and traceability.",
+    "visureach_repo": "https://github.com/AporiFell/dsh-visureach",
+    "visureach_revision": "c5e5ea8b6b999581538efa67d34dee9ebff805c0",
+    "visureach_installed_entry": "D:\\codex\\ic01r\\install\\node_modules\\@local\\dsh-video-observer\\index.js",
+    "visureach_entry_sha256": "e72a1a205dd497eafb8390bbdc5d79ef44c90f6813b5dc50249cf6848fc9e00c",
+    "evidenweft_revision": "f00a4b30e39160a1a323eaaa88dd73a52e2348af",
+    "prediloom_revision": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
+    "round1_runs_dir": "D:\\vbm01\\runs",
+    "round1_completed_slots": 20,
+    "round1_revised_exact_tokens": 15366618,
+    "round1_verified_peak_proxy_cny": 8.6767,
+    "round1_exposed_regression_tasks": [
+      "T03_micro_transient",
+      "T04_before_after_occlusion",
+      "T06_pan_vs_local",
+      "T08_long_localization"
+    ]
+  },
+  "optimized_candidate": {
+    "description": "Post-R1 targeted engineering & capability discovery candidate on isolated D-drive branch (PrediLoom/EvidenWeft math cores untouched).",
+    "git_worktree": "D:\\vbm01\\opt_src\\dsh-visureach",
+    "git_branch": "bm01/post-r1-opt",
+    "git_commit": "20e586f966971be111dcbfc87927fb1f09643d6f",
+    "tarball": "D:\\vbm01\\pack\\local-dsh-video-observer-0.7.0-rc.1.tgz",
+    "tarball_sha256": "5c50173c99e6b2d8fe09891a15a54356f05c0eb2abd7b0cc857d1020e3b93d3a",
+    "installed_entry": "D:\\vbm01\\install\\visureach-opt\\node_modules\\@local\\dsh-video-observer\\index.js",
+    "installed_entry_sha256": "e72a1a205dd497eafb8390bbdc5d79ef44c90f6813b5dc50249cf6848fc9e00c",
+    "modified_files": [
+      "video_observer_offline060/integration.js",
+      "video_observer_offline060/amr_runtime.js",
+      "video_observer_offline060/ic01_plugin.js",
+      "video_observer_offline060/capability_catalog.js",
+      "video_observer_offline060/capability_catalog.json",
+      "video_observer_offline060/ic01_tools.js",
+      "video_observer_offline060/python/evidence.py",
+      "video_observer_offline060/python/ocr_windows.ps1"
+    ],
+    "deterministic_checks": {
+      "paid_model_requests": 0,
+      "verify_ic01_mjs_after_final_commit": "passed",
+      "c_dynamic_dsh_after_final_commit": "passed",
+      "cold_start_equivalence": {
+        "M02_spatial_exact": "140/140",
+        "M02_rel_arms": "57/57",
+        "M08_spatial_exact": "109/109",
+        "M08_rel_arms": "311/311"
+      }
+    }
+  },
+  "competitors_unmodified": {
+    "P1_storyboard": {
+      "package_dir": "D:\\vbm01\\install\\storyboard\\node_modules\\dsh-video-storyboard",
+      "tarball": "D:\\vbm01\\pack\\dsh-video-storyboard-0.8.3.tgz",
+      "tarball_sha256": "1f0c1a484a300a7baf01e07e977a7718d0abe71c0144e625fc04589676d46639",
+      "git_commit": "7fa3d7be93bbadda1699b602486e55bb7a9414eb",
+      "version": "0.8.3",
+      "note": "Corrected from stale 0.3.0 typo; actual installed package and Round 1 DSH sessions used 0.8.3."
+    },
+    "P2_watch_skill": {
+      "venv_python": "D:\\vbm01\\watch-venv\\Scripts\\python.exe"
+    }
+  },
+  "round2_held_out_plan": {
+    "authorized": false,
+    "priority_held_out_tasks": [
+      "T05_relation_evolution",
+      "T07a_endpoints_active",
+      "T07b_endpoints_control",
+      "T09_real_bottle_flip"
+    ],
+    "backlog_held_out_tasks": [
+      "T01_static_readout",
+      "T02_corner_indicator"
+    ],
+    "model_isolation_suite": {
+      "manifest": "D:\\vbm01\\isolation_suite\\manifest.json",
+      "cases": ["I1", "I2", "I3", "I4_V02_siphon"],
+      "arms_count": 14,
+      "estimated_cny_all_14": [0.5, 0.9],
+      "recommended_cap_cny": 1.2
+    },
+    "recommended_round2_pilot_batch": {
+      "description": "4 priority held-out tasks x VisuReach C-dynamic (with opt) + B-dynamic (or A) before full 5-arm expansion; start with T05 + T07a + T07b + T09 under C-dynamic vs P1 vs B-dynamic.",
+      "slot_count_core_12": "4 priority tasks x (B-dynamic, C-dynamic, P1) = 12 sessions",
+      "estimated_cny_per_session": 0.45,
+      "estimated_cny_12_sessions": [4.5, 6.2],
+      "remaining_r1_approved_headroom_cny": 5.8233
+    }
+  }
+}

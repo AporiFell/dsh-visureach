@@ -1,0 +1,135 @@
+{
+  "benchmark": "VisuReach-BM01",
+  "lock_version": "3.1.0-round2-ready",
+  "updated_at": "2026-12-06T21:48:00+08:00",
+  "policy": {
+    "paid_model_calls_in_prep": 0,
+    "merge_to_main": false,
+    "publish_release": false,
+    "round1_runs_immutable": true,
+    "cr08_replay_counted_as_agent_score": false,
+    "competitor_algorithms_unmodified": true,
+    "freeze_ew_pl_vr_unless_reproducible_defect": true
+  },
+  "frozen_baselines": {
+    "visureach_round1": "c5e5ea8b6b999581538efa67d34dee9ebff805c0",
+    "visureach_post_r1_opt": "20e586f966971be111dcbfc87927fb1f09643d6f",
+    "evidenweft_round1": "f00a4b30e39160a1a323eaaa88dd73a52e2348af",
+    "prediloom_frozen": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
+    "round1_runs_dir": "D:\\vbm01\\runs",
+    "round1_slots": 20,
+    "round1_exact_tokens": 15366618,
+    "round1_peak_proxy_cny": 8.6767,
+    "round1_exposed_regression_tasks": [
+      "T03_micro_transient",
+      "T04_before_after_occlusion",
+      "T06_pan_vs_local",
+      "T08_long_localization"
+    ]
+  },
+  "competitors_frozen": {
+    "P1_storyboard": {
+      "package": "dsh-video-storyboard",
+      "version": "0.8.3",
+      "repo": "https://github.com/SAOS-3624/dsh-video-storyboard",
+      "commit": "7fa3d7be93bbadda1699b602486e55bb7a9414eb",
+      "tarball": "D:\\vbm01\\pack\\dsh-video-storyboard-0.8.3.tgz",
+      "tarball_sha256": "1f0c1a484a300a7baf01e07e977a7718d0abe71c0144e625fc04589676d46639",
+      "installed_entry": "D:\\vbm01\\install\\storyboard\\node_modules\\dsh-video-storyboard\\src\\index.js",
+      "version_note": "Verified from package.json and dsh.plugin.json (0.8.3); supersedes stale 0.3.0 typo in bm01-lock-v2.json."
+    },
+    "P2_watch_skill": {
+      "package": "watch-skill",
+      "version": "1.4.3",
+      "repo": "https://github.com/oxbshw/watch-skill",
+      "commit": "f1317c8fe64744a606c31867b05fbbe3144268c6",
+      "tag": "core-v1.4.3",
+      "dsh_bundle_version_reference": "0.1.4",
+      "venv_python": "D:\\vbm01\\watch-venv\\Scripts\\python.exe"
+    }
+  },
+  "upstream_cr08_inputs": {
+    "visureach_report_ref": "9a071daa878fca47536386e7f2506e80640acf52",
+    "visureach_cloud_pack_ref": "1764586d1398dddbec3b35c68b266f86f78d8c1d",
+    "evidenweft_cr08_ref": "f58ffda28e6cf5aa61fd448e34b7538cb47837fd",
+    "prediloom_ref": "9e212088c930bce2e02d24ef74dbc337ab0a0726"
+  },
+  "release_candidate": {
+    "visureach": {
+      "repo": "https://github.com/AporiFell/dsh-visureach",
+      "worktree": "D:\\vbm01\\cr08_src\\dsh-visureach",
+      "branch": "bm01/cr08-integrated",
+      "commit": "4257d808714e967de5c4f2e3b1bd01cc1ba5908b",
+      "tarball": "D:\\vbm01\\pack\\cr08\\local-dsh-video-observer-0.7.0-rc.1.tgz",
+      "tarball_sha256": "edd5579a3b46332112eb907a1a3c438454762e45dcbb06708de50f7923434598",
+      "installed_entry": "D:\\vbm01\\install\\visureach-cr08\\node_modules\\@local\\dsh-video-observer\\index.js",
+      "demand_scope": "scope",
+      "frame_limit": 0,
+      "disclosure_mode_bc": "dynamic",
+      "disclosure_mode_a": "static (timeCondition 7 tools)",
+      "background_full_compute": false
+    },
+    "evidenweft": {
+      "repo": "https://github.com/AporiFell/EvidenWeft",
+      "worktree": "D:\\vbm01\\cr08_src\\EvidenWeft",
+      "branch": "bm01/cr08-win-fix",
+      "commit": "3661b42377c85ae2eda134d25758ced35620fd3c",
+      "wheel": "D:\\vbm01\\cr08-wheels\\evidenweft_runtime-0.7.0rc1-py3-none-any.whl",
+      "wheel_sha256": "b2a94de14187ae7db05ab4a5fd2bf60fa46ae9c62c45601c64bdcb160408d60d"
+    },
+    "prediloom": {
+      "package": "prediloom==0.4.0rc1",
+      "commit": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
+      "venv": "D:\\vbm01\\cr08-venv\\Scripts\\python.exe"
+    }
+  },
+  "acceptance_evidence": {
+    "windows_dsh_verify": "D:\\vbm01\\cr08_accept\\dsh_windows_verify.json",
+    "benchmark_and_parity": "D:\\vbm01\\cr08_benchmark\\benchmark_and_parity.json",
+    "m02_parity": "D:\\vbm01\\cr08_benchmark\\M02\\parity.json",
+    "m08_parity": "D:\\vbm01\\cr08_benchmark\\M08\\parity.json",
+    "round1_replay": "D:\\vbm01\\cr08_replay\\replay_summary.json",
+    "round2_preflight": "D:\\vbm01\\cr08_accept\\round2_preflight.json"
+  },
+  "round2_experiment_plan": {
+    "authorized": false,
+    "paid_calls_executed": 0,
+    "model_route": {
+      "provider": "deepseek-account",
+      "model": "deepseek-flash",
+      "reasoningEffort": "max",
+      "maxTokens": 32768
+    },
+    "batch1_priority_5cond": {
+      "tasks": [
+        "T09_real_bottle_flip",
+        "T05_relation_evolution"
+      ],
+      "conditions": ["A", "B", "C", "P1", "P2"],
+      "slot_count": 10,
+      "estimated_cny_per_slot_mean": 0.43,
+      "estimated_batch1_cny_range": [3.8, 5.2],
+      "recommended_cap_cny": 5.5,
+      "note": "Fits inside remaining Round 1 approved headroom (CNY 5.8233) or fresh Round 2 cap; saves every completed run immediately to D:\\vbm01\\runs_r2 and RUN_INDEX.md."
+    },
+    "batch2_same_endpoints_pair": {
+      "tasks": [
+        "T07a_endpoints_active",
+        "T07b_endpoints_control"
+      ],
+      "conditions": ["A", "B", "C", "P1", "P2"],
+      "slot_count": 10,
+      "estimated_batch2_cny_range": [4.0, 5.5]
+    },
+    "batch3_model_isolation_suite": {
+      "manifest": "D:\\vbm01\\isolation_suite\\manifest.json",
+      "arms": 14,
+      "estimated_cny_range": [0.5, 0.9],
+      "recommended_cap_cny": 1.2
+    },
+    "backlog_held_out_tasks": [
+      "T01_static_readout",
+      "T02_corner_indicator"
+    ]
+  }
+}

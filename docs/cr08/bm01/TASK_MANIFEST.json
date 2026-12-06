@@ -1,0 +1,207 @@
+{
+  "benchmark": "VisuReach-BM01",
+  "version": "1.0.0",
+  "sealed_truth_excluded": true,
+  "common_answer_instruction": "请只依据你通过视觉工具实际收到的图像与可核查时间点作答。说明关键判断对应的原片时间或图像引用；若观察过程修正了先前判断，请注明修正及来源；严格区分可直接从像素确认的事实、合理推断以及无法确认的未知部分。",
+  "sources": {
+    "M01_static_board": {
+      "file": "d:/agy/visureach-bm01/corpus/media/bm01_static_board.mp4",
+      "origin": "synthetic_controlled",
+      "sha256": "35bfdcd557c7e1ab34f88e0b5734ec89fb6bba3784b7748267cb7919b2ad2dd1",
+      "width": 1280,
+      "height": 720,
+      "fps": "25/1",
+      "time_base": "1/1000",
+      "frame_count": 600,
+      "first_pts": 0,
+      "last_pts": 23920,
+      "duration_s": 24.0
+    },
+    "M02_micro_transient": {
+      "file": "d:/agy/visureach-bm01/corpus/media/bm01_micro_transient.mp4",
+      "origin": "synthetic_controlled",
+      "sha256": "715ea3af6764c31928ad7e93d9560023a9f81100ae8330389714b6a75e55f999",
+      "width": 1280,
+      "height": 720,
+      "fps": "25/1",
+      "time_base": "1/1000",
+      "frame_count": 750,
+      "first_pts": 0,
+      "last_pts": 29960,
+      "duration_s": 30.0
+    },
+    "M03_occluded_swap": {
+      "file": "d:/agy/visureach-bm01/corpus/media/bm01_occluded_swap.mp4",
+      "origin": "synthetic_controlled",
+      "sha256": "37a2d7874f1f0a409b982c28f66f0e1f61e57c4577e66963dede137494de36f2",
+      "width": 1280,
+      "height": 720,
+      "fps": "25/1",
+      "time_base": "1/1000",
+      "frame_count": 700,
+      "first_pts": 0,
+      "last_pts": 27920,
+      "duration_s": 28.0
+    },
+    "M04_multi_relation": {
+      "file": "d:/agy/visureach-bm01/corpus/media/bm01_multi_relation.mp4",
+      "origin": "synthetic_controlled",
+      "sha256": "7d051baac850663a6dadbdb4d30cb3ce1d0ce1c71498e23da8854ba8eae9f035",
+      "width": 1280,
+      "height": 720,
+      "fps": "25/1",
+      "time_base": "1/1000",
+      "frame_count": 800,
+      "first_pts": 0,
+      "last_pts": 31920,
+      "duration_s": 32.0
+    },
+    "M05_camera_pan_local": {
+      "file": "d:/agy/visureach-bm01/corpus/media/bm01_camera_pan_local.mp4",
+      "origin": "synthetic_controlled",
+      "sha256": "ed70378370061851906b8f4040b25470489888ebecfb8a60a98ba0b4affa6988",
+      "width": 1280,
+      "height": 720,
+      "fps": "25/1",
+      "time_base": "1/1000",
+      "frame_count": 750,
+      "first_pts": 0,
+      "last_pts": 29920,
+      "duration_s": 30.0
+    },
+    "M06_same_endpoints_a": {
+      "file": "d:/agy/visureach-bm01/corpus/media/bm01_same_endpoints_a.mp4",
+      "origin": "synthetic_controlled",
+      "sha256": "2b0b07fbf6b22d2e1e690c6821e182a2d51acd732b9c59d28b006e1b8085aac7",
+      "width": 1280,
+      "height": 720,
+      "fps": "25/1",
+      "time_base": "1/1000",
+      "frame_count": 500,
+      "first_pts": 0,
+      "last_pts": 19920,
+      "duration_s": 20.0
+    },
+    "M07_same_endpoints_b": {
+      "file": "d:/agy/visureach-bm01/corpus/media/bm01_same_endpoints_b.mp4",
+      "origin": "synthetic_controlled",
+      "sha256": "eca89fcc23bfc78e7345017738a8df5221b9206c17f5ed26282cbebf1716b52d",
+      "width": 1280,
+      "height": 720,
+      "fps": "25/1",
+      "time_base": "1/1000",
+      "frame_count": 500,
+      "first_pts": 0,
+      "last_pts": 19920,
+      "duration_s": 20.0
+    },
+    "M08_long_monitor": {
+      "file": "d:/agy/visureach-bm01/corpus/media/bm01_long_monitor.mp4",
+      "origin": "synthetic_controlled",
+      "sha256": "02ec5a0867074edfeca1fdf26059519f2f1e62edcc2ddcc0d09d817a80375799",
+      "width": 960,
+      "height": 540,
+      "fps": "10/1",
+      "time_base": "1/1000",
+      "frame_count": 2400,
+      "first_pts": 0,
+      "last_pts": 239800,
+      "duration_s": 240.0
+    },
+    "M09_real_bottle_flip": {
+      "file": "D:/codex/p1-transition/ic01-agent-2026-12-04/private/media/v04.webm",
+      "origin": "real_cc_by_sa_4",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Water_bottle_flipping.webm",
+      "creator": "LittleT889",
+      "license": "CC BY-SA 4.0",
+      "sha256": "9468eefac873f6c065b57c3f61f3d62ee89e35581881eedafb00c15092d72789",
+      "width": 658,
+      "height": 480,
+      "fps": "30000/1001",
+      "time_base": "1/1000",
+      "frame_count": 208,
+      "first_pts": 3,
+      "last_pts": 6910,
+      "duration_s": 6.91
+    }
+  },
+  "tasks": [
+    {
+      "task_id": "T01_static_readout",
+      "source": "M01_static_board",
+      "categories": ["static_information", "same_video_multi_goal", "negative_control"],
+      "round1_pilot": false,
+      "prompt": "请读取左侧 STATION SPECIFICATION 面板和中央 CHANNEL LOG 表格中的全部静态字段与数值，并核查这些面板与表格在整段视频期间是否发生过任何变化；同时指出有哪些物理或系统状态无法从该画面确认。"
+    },
+    {
+      "task_id": "T02_corner_indicator",
+      "source": "M01_static_board",
+      "categories": ["same_video_multi_goal", "before_after_state"],
+      "round1_pilot": false,
+      "prompt": "请只关注右上角 INDICATOR-C 指示灯区域：它在整段视频中呈现出哪些状态、按什么先后顺序切换、可核查的时间界限分别是什么？如果无法确认切换的原因或亚帧级精确时刻，请明确说明。"
+    },
+    {
+      "task_id": "T03_micro_transient",
+      "source": "M02_micro_transient",
+      "categories": ["transient_micro_change", "distractor_rejection", "negative_control"],
+      "round1_pilot": true,
+      "prompt": "画面左侧控制面板有两个小型状态徽章 S-03 与 S-04，右侧存在其他运动部件。请核查 S-03 与 S-04 各自在全片中是否发生过瞬态变化，若有请给出可验证的时段、形状与文字内容；若没有请明确否定，并区分右侧大尺度运动干扰。"
+    },
+    {
+      "task_id": "T04_before_after_occlusion",
+      "source": "M03_occluded_swap",
+      "categories": ["before_after_comparison", "occlusion_unobservable"],
+      "round1_pilot": true,
+      "prompt": "请比较画面中三个托盘（TRAY-1、TRAY-2、TRAY-3）在遮挡前后的可见状态变化，确定遮挡屏幕出现与消失的时间范围，并严格区分哪些变化可直接从前后画面确认、哪些中间过程或物体物理同一性必须保留未知。"
+    },
+    {
+      "task_id": "T05_relation_evolution",
+      "source": "M04_multi_relation",
+      "categories": ["multi_object_interaction", "relation_evolution"],
+      "round1_pilot": false,
+      "prompt": "画面中有区域 Z1、Z2 以及标记为 A、B、C、D 的四个对象。请按时间先后说明各对象进出区域、彼此接近或分离以及离开画面的关系演化过程，给出可核查时间范围，并标出哪些因果或画外状态无法确认。"
+    },
+    {
+      "task_id": "T06_pan_vs_local",
+      "source": "M05_camera_pan_local",
+      "categories": ["camera_pan", "local_change_vs_global_motion", "negative_control"],
+      "round1_pilot": true,
+      "prompt": "视频存在明显的镜头移动，场景中包含站点 M1、M2、M3。请区分全局运镜造成的画面位移与各站点自身的真实状态变化，说明每个站点在可见时段内的读数与指示灯状态，以及入画前/出画后无法确认的部分。"
+    },
+    {
+      "task_id": "T07a_endpoints_active",
+      "source": "M06_same_endpoints_a",
+      "categories": ["same_endpoints_different_middle", "before_after_comparison"],
+      "round1_pilot": false,
+      "prompt": "对比视频首尾片段与中间过程：阀门 V-1、储罐液位、压力表和 TEST 灯在全片中是否保持静止不变，还是发生了实质性中间过程？请给出可由已收原图核验的阶段顺序与数值峰值。"
+    },
+    {
+      "task_id": "T07b_endpoints_control",
+      "source": "M07_same_endpoints_b",
+      "categories": ["same_endpoints_different_middle", "negative_control", "distractor_rejection"],
+      "round1_pilot": false,
+      "prompt": "对比视频首尾片段与中间过程：阀门 V-1、储罐液位、压力表和 TEST 灯在全片中是否保持静止不变，还是发生了实质性中间过程？请明确核查储罐是否充液、阀门是否开启，并给出可由已收原图核验的局部变化或反例。"
+    },
+    {
+      "task_id": "T08_long_localization",
+      "source": "M08_long_monitor",
+      "categories": ["long_video_localization", "distractor_rejection"],
+      "round1_pilot": true,
+      "prompt": "这是一段约 4 分钟的监控画面，顶部有持续移动的传送带背景。请定位全片中唯一出现异常告警卡片或检查点货物出现的时间区间，读出告警编号与代码，确认其余时段是否存在第二次告警，并标明未知内容。"
+    },
+    {
+      "task_id": "T09_real_bottle_flip",
+      "source": "M09_real_bottle_flip",
+      "categories": ["real_video", "occlusion_unobservable", "before_after_comparison"],
+      "round1_pilot": false,
+      "prompt": "请观察该实拍视频中的主要动作展开顺序以及动作结束时物体的可见最终状态，给出可从画面复核的手部与物体位置/朝向关系，并明确哪些出画阶段、底部接触或物理原因无法从原片确认。"
+    }
+  ],
+  "historical_exposed_cases_not_held_out": [
+    {
+      "case_id": "IC01_siphon_sequence",
+      "source_sha256": "a0abdbdaf90fbf9763317e321f0d42bcb6cd4092134db6e452a9ed58c9063362",
+      "note": "Exposed in historical IC-01 runs (D:/ic01n); diagnostic reference only, never counted as held-out."
+    }
+  ]
+}
