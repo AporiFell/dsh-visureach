@@ -20,7 +20,8 @@
     "npm": {
       "name": "@local/dsh-video-observer",
       "version": "0.7.0-rc.1",
-      "sha256": "1008caf08655a74a73b4b87a96b072244fdc24f91adcf7717dc342ef4d276e76"
+      "sha256": "100e7e3f7d76818aa7f15eda9a486ae1036b1f7f3bb38d323920924a07b274c9",
+      "pack_source": "git archive of the locked VisuReach commit"
     },
     "package_versions": {
       "evidenweft-runtime": "0.7.0rc1",

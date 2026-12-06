@@ -25,3 +25,5 @@ A 是真实冻结全量预计算。B 首开仅绑源，对目录与关系按能�
 C 的原始 D2 只需第一窗口 23 张分析栅格，重叠范围重新投影时命中该窗口，FFmpeg 没有输出新栅格。R4 复用 R3 的 31 个真实比较跟踪及分组，仅计算 R4 的参照与几何输出。C 开片为一次 FFprobe 时钟和两次二进制版本读取。历时对比反映前置工作被移到明确请求之后；有全量需求时，末尾重复建立独立参考资产使 C 序列与缓存都高于 A。本轮未得出等工作量视觉算法加速或总体内存下降结论。
 
 详细收据为 [A](results/holdout/A-sequence.json)、[B](results/holdout/B-sequence.json)、[C](results/holdout/C-sequence.json) 及 [进程资源](results/holdout/runner.json)。子进程列统计实际启动，FFmpeg 编解码器内部读取帧数未测。快照命中时记录中的计算统计是原始建快照收据，依据 `cache_hit` 和实际进程增量判断本次成本。Linux 样本非隔离性能实验，报告单次实数及真实工作量。
+
+逐个媒体子进程收据为 [A](results/holdout/A-media-processes.json)、[B](results/holdout/B-media-processes.json) 和 [C](results/holdout/C-media-processes.json)。

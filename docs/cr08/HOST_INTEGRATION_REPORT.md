@@ -1,6 +1,6 @@
 # 宿主集成与安装验收
 
-以 VisuReach `1764586d1398dddbec3b35c68b266f86f78d8c1d` 的插件内容执行 `npm pack`。包 SHA-256 为 `1008caf08655a74a73b4b87a96b072244fdc24f91adcf7717dc342ef4d276e76`。在新目录用 npm 安装该 tarball 和 DSH `0.2.0-rc.2`，新 Python venv 用源码构建并安装锁定 EvidenWeft 与 PrediLoom。清除显式路径变量后验证了两个模块从新 venv 的 `site-packages` 导入。安装烟雾测试结束后在该 npm 前缀卸载候选，确认包文件已移除。
+以 VisuReach `1764586d1398dddbec3b35c68b266f86f78d8c1d` 的 Git 归档执行 `npm pack`。包 SHA-256 为 `100e7e3f7d76818aa7f15eda9a486ae1036b1f7f3bb38d323920924a07b274c9`。在新目录用 npm 安装该 tarball 和 DSH `0.2.0-rc.2`，新 Python venv 用源码构建并安装锁定 EvidenWeft 与 PrediLoom。清除显式路径变量后验证了两个模块从新 venv 的 `site-packages` 导入。安装烟雾测试结束后在该 npm 前缀卸载候选，确认包文件已移除。
 
 实际 DSH ToolRuntime `0.2.0-rc.2` 以正式包入口注册。动态模式最初有 10 个工具，按会话披露了 `context_resample`，另一会话的工具表及源绑定保持独立。真实 MCP stdio 静态表为 40 个工具。真实 SDK 在初次验收中拒绝 `type: ["integer","null"]`，候选改用可缺省计数和明确的 `visual_computation` 状态，再打包通过了 SDK 检查。
 
