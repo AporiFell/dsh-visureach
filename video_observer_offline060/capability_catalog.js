@@ -62,32 +62,55 @@ export function computeCapabilityAvailability(cap, registeredTools, config = {})
     }
   }
 
+  const isDeferred = (name) => Boolean(config?._deferredTools?.has(name))
+
   if (cap.children?.length && cap.tools.length === 0) {
     const childStates = cap.children.map((id) => computeCapabilityAvailability(CATALOG.capabilities[id], registeredTools, config))
-    const availableCount = childStates.filter((s) => s.status === 'available' || s.status === 'partial' || s.status === 'conditional').length
+    const activeCount = childStates.filter((s) => s.status === 'available' || s.status === 'partial' || s.status === 'conditional').length
+    const onDemandCount = childStates.filter((s) => s.status === 'on_demand').length
     const allTools = [...new Set(cap.children.flatMap((id) => CATALOG.capabilities[id].tools))]
     const presentTools = allTools.filter((name) => registeredTools.has(name))
-    const status = availableCount === 0 ? 'unavailable' : availableCount === cap.children.length ? 'available' : 'partial'
+    const deferredList = allTools.filter((name) => !registeredTools.has(name) && isDeferred(name))
+    const status = (activeCount === 0 && onDemandCount === 0)
+      ? 'unavailable'
+      : activeCount === cap.children.length
+        ? 'available'
+        : (activeCount === 0 && onDemandCount > 0)
+          ? 'on_demand'
+          : 'partial'
     return {
       status,
-      available_children: availableCount,
+      available_children: activeCount,
+      on_demand_children: onDemandCount,
       total_children: cap.children.length,
       registered_tools: presentTools,
-      missing_tools: allTools.filter((name) => !registeredTools.has(name)),
+      ...(deferredList.length ? { deferred_tools: deferredList, activatable_via: `observer_guide({capability:"${cap.id}"})` } : {}),
+      missing_tools: allTools.filter((name) => !registeredTools.has(name) && !isDeferred(name)),
     }
   }
 
   const present = cap.tools.filter((name) => registeredTools.has(name))
-  const missing = cap.tools.filter((name) => !registeredTools.has(name))
+  const deferredList = cap.tools.filter((name) => !registeredTools.has(name) && isDeferred(name))
+  const missing = cap.tools.filter((name) => !registeredTools.has(name) && !isDeferred(name))
 
   if (rule.required_tools_any?.length) {
     const anyPresent = rule.required_tools_any.filter((name) => registeredTools.has(name))
-    if (anyPresent.length === 0) {
+    const anyDeferred = rule.required_tools_any.filter((name) => !registeredTools.has(name) && isDeferred(name))
+    if (anyPresent.length === 0 && anyDeferred.length === 0) {
       return {
         status: 'unavailable',
         registered_tools: present,
-        missing_tools: missing,
+        missing_tools: cap.tools.filter((name) => !registeredTools.has(name)),
         reason: `None of [${rule.required_tools_any.join(', ')}] is registered in the current runtime.`,
+      }
+    }
+    if (anyPresent.length === 0 && anyDeferred.length > 0) {
+      return {
+        status: 'on_demand',
+        registered_tools: present,
+        deferred_tools: deferredList,
+        activatable_via: `observer_guide({capability:"${cap.id}"})`,
+        missing_tools: missing,
       }
     }
     if (rule.required_config?.length) {
@@ -106,6 +129,15 @@ export function computeCapabilityAvailability(cap, registeredTools, config = {})
 
   if (cap.tools.length === 0) {
     return { status: 'available', registered_tools: [], missing_tools: [] }
+  }
+  if (present.length === 0 && deferredList.length > 0) {
+    return {
+      status: 'on_demand',
+      registered_tools: [],
+      deferred_tools: deferredList,
+      activatable_via: `observer_guide({capability:"${cap.id}"})`,
+      missing_tools: missing,
+    }
   }
   if (present.length === 0) {
     return {
@@ -141,9 +173,11 @@ function liveToolSpec(name, registeredTools, config, { includeParameters = true 
   const meta = toolEntry(name)
   const live = registeredTools.get(name)
   if (!live) {
+    const onDemand = Boolean(config?._deferredTools?.has(name))
     return {
       name,
       available: false,
+      ...(onDemand ? { on_demand: true, activatable_via: `observer_guide({tool:"${name}"})` } : {}),
       kind: meta?.kind ?? 'formal',
       delivers_images: meta?.delivers_images ?? false,
       registration_condition: meta?.registration_condition ?? 'unknown',
@@ -185,8 +219,13 @@ export function buildRootOverview(registeredTools, config = {}, guideSummary = O
   return {
     overview: guideSummary,
     mode: 'progressive_tree',
+    disclosure_mode: config?._disclosureMode ?? (config?._deferredTools ? 'dynamic' : 'static'),
     top_level: topLevel,
     available: [...registeredTools.keys()],
+    ...(config?._deferredTools?.size ? { on_demand_tool_count: config._deferredTools.size } : {}),
+    ...(registeredTools.has('requirement_query') ? {
+      requirement_discovery_note: 'Optional: call requirement_query({}) or pass information-need clauses (e.g. local_change_detection, spatial_context_support, temporal_evolution_tracking, hierarchical_refinement) to find ALL compatible observation capabilities without knowing internal tool names.',
+    } : {}),
     topics: Object.keys(TOPICS),
     lookup: {
       expand_branch_or_leaf: 'observer_guide({capability:"<id>"})',

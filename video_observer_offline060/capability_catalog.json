@@ -83,6 +83,7 @@
         "overview.video_open",
         "overview.observation_goal",
         "overview.observation_coverage",
+        "overview.requirement_discovery",
         "overview.live_stream",
         "overview.directory_help"
       ],
@@ -199,6 +200,26 @@
       "direct_access": true,
       "delivers_images": false,
       "kind": "formal"
+    },
+    "overview.requirement_discovery": {
+      "id": "overview.requirement_discovery",
+      "parent_id": "overview",
+      "level": 2,
+      "name": "需求驱动能力匹配 (PrediLoom)",
+      "summary": "Translate information needs (e.g. local_change_detection, spatial_context_support, temporal_evolution_tracking, hierarchical_refinement, separated_reference_candidates) into ALL compatible observation capabilities and live weights without requiring prior internal algorithm names.",
+      "basis": "PrediLoom PL-04 RequirementForm matching over 29 IC-01 attributes + EvidenWeft live catalog weights.",
+      "provides": "Compatible option profiles mapped to capability_catalog IDs, dynamic session activation hints, and live attribute evidence weights (zero images).",
+      "preconditions": "Condition C (optional; unavailable in Conditions A/B and never mandatory).",
+      "limits": "Advisory retrieval only; never forces calls or replaces original-frame inspection.",
+      "children": [],
+      "related": [
+        { "id": "overview.directory_help", "relation": "activate_tools", "reason": "Pass returned capability_ids to observer_guide to inspect schemas or activate on-demand tools in C-dynamic." }
+      ],
+      "tools": ["requirement_query", "requirement_expand"],
+      "direct_access": true,
+      "delivers_images": false,
+      "kind": "ic01",
+      "availability_rule": { "required_tools_any": ["requirement_query"] }
     },
     "multidimensional_evidence": {
       "id": "multidimensional_evidence",
@@ -1746,6 +1767,38 @@
       "capability_ids": ["original_access.live_committed_read"],
       "related_capabilities": ["overview.live_stream"],
       "known_limits": "Only available in live stream mode; max 24 frames per page; absent in offline video mode."
+    },
+    "requirement_query": {
+      "module": "ic01_prediloom",
+      "kind": "ic01",
+      "registration_condition": "ic01=true and experimentCondition='C'",
+      "delivers_images": false,
+      "image_kind": "none",
+      "requires_prior": [],
+      "when": "Match information needs (without needing internal tool names) to all compatible observation abilities and capability_catalog IDs. Advisory and optional.",
+      "example": { "questions": [{ "terms": ["local_change_detection", "hierarchical_refinement"], "operator": "any", "answer": "yes" }], "mode": "progressive" },
+      "recovery": "Call {} with empty args to list all 29 attributes, then optionally expand returned capability_ids via observer_guide.",
+      "next_suggested_tool": "observer_guide",
+      "boundary": "Advisory capability matching and live weights only; zero images delivered.",
+      "capability_ids": ["overview.requirement_discovery"],
+      "related_capabilities": ["overview.directory_help", "multidimensional_evidence", "spatial_relation_evidence", "scope_refinement"],
+      "known_limits": "Only registered in Condition C; omitted in Conditions A/B."
+    },
+    "requirement_expand": {
+      "module": "ic01_prediloom",
+      "kind": "ic01",
+      "registration_condition": "ic01=true and experimentCondition='C'",
+      "delivers_images": false,
+      "image_kind": "none",
+      "requires_prior": ["requirement_query"],
+      "when": "Expand an opaque handle returned by requirement_query to inspect candidate evidence summaries or details.",
+      "example": { "handle": "$handle", "include_evidence": true },
+      "recovery": "Pass the exact handle string returned in the same session by requirement_query.",
+      "next_suggested_tool": "observer_guide",
+      "boundary": "Advisory expansion only; zero images delivered.",
+      "capability_ids": ["overview.requirement_discovery"],
+      "related_capabilities": ["overview.directory_help"],
+      "known_limits": "Only registered in Condition C; handles are session- and source-bound."
     }
   }
 }

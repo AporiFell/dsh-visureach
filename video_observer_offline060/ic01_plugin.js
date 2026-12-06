@@ -102,6 +102,10 @@ export function apply(ctx, config = {}) {
     return sessionExposed.get(key)
   }
 
+  ic01Config._deferredTools = deferredTools
+  ic01Config._isToolActive = (exec, toolName) => staticTools.has(toolName) || getSessionExposed(exec).has(toolName)
+  ic01Config._disclosureMode = 'dynamic'
+
   const sessionToolMap = (exec) => {
     const combined = new Map(staticTools)
     for (const [toolName, def] of getSessionExposed(exec)) combined.set(toolName, def)
@@ -141,6 +145,11 @@ export function apply(ctx, config = {}) {
                   if (args.capability === 'multidimensional_evidence') {
                     requestedNames.add('evidence_views')
                     requestedNames.add('context_resample')
+                  }
+                }
+                if (Array.isArray(args.capabilities)) {
+                  for (const capId of args.capabilities) {
+                    for (const t of collectBranchTools(capId)) requestedNames.add(t)
                   }
                 }
                 if (args.tool != null) requestedNames.add(args.tool)

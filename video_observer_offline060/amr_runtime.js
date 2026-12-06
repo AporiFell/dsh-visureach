@@ -166,7 +166,12 @@ export function createAmrRuntime(config, { cacheRoot, bindingFor, assertSource, 
     const { st } = await sessionState(exec)
     const [lo, hi] = bounds_pts
     if (!st.clockMap.has(lo) || !st.clockMap.has(hi) || lo >= hi) {
-      throw new Error('AMR bounds_pts must match two ordered exact source PTS in this video.')
+      const firstPts = st.clock[0]?.pts
+      const lastPts = st.clock[st.clock.length - 1]?.pts
+      throw new Error(
+        `AMR bounds_pts [${lo}, ${hi}] must match two ordered exact source PTS in this video ` +
+        `(valid source range: [${firstPts}, ${lastPts}], ${st.clock.length} frames).`,
+      )
     }
     if (roi && (roi.length !== 4 || !roi.every(Number.isSafeInteger) || roi[2] < 2 || roi[3] < 2 || !within(roi, [0, 0, st.width, st.height]))) {
       throw new Error('ROI_OUTSIDE_SOURCE. Supply [x, y, width, height] with width,height >= 2 inside source pixels.')
@@ -244,7 +249,9 @@ export function createAmrRuntime(config, { cacheRoot, bindingFor, assertSource, 
       const interior = st.clock.filter((r) => r.pts > lo && r.pts < hi)
       if (!interior.length) throw new Error('NO_INTERNAL_PTS. Inspect an original or widen the requested time interval.')
       if (pts.length > 1 || (pts[0] != null && (!legal(pts[0]) || pts[0] === lo || pts[0] === hi))) {
-        throw new Error('INVALID_PTS. Supply one exact interior PTS or omit it to use the midpoint.')
+        throw new Error(
+          `INVALID_PTS. Supply one exact interior PTS strictly inside node bounds (${lo} < pts < ${hi}) or omit pts to bisect at the midpoint; use amr_query or source_resample for multi-timestamp checks.`,
+        )
       }
       probe = pts[0] ?? interior.reduce((best, row) => (Math.abs(row.seconds - (node.start + node.end) / 2) < Math.abs(best.seconds - (node.start + node.end) / 2) ? row : best)).pts
       pts = [lo, probe, hi]

@@ -82,9 +82,40 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
       weights_for: args.weights_for ?? [], priorities: args.priorities ?? {}}
   }
 
+  const TOOL_CAPABILITY = {
+    wave_query: 'multidimensional_evidence.wave',
+    evidence_views: 'multidimensional_evidence.views',
+    evidence_routes: 'spatial_relation_evidence.evidence_graph_links',
+    relation_figure2: 'spatial_relation_evidence.figure_graph',
+    context_resample: 'multidimensional_evidence.d1',
+    reference_sample: 'multidimensional_evidence.reference_sample',
+    amr_query: 'scope_refinement.amr_tree_query',
+    amr_scope: 'scope_refinement.amr_tree_query',
+    amr_refine: 'scope_refinement.amr_time_space_refine',
+    visual_compare: 'spatial_relation_evidence.pair_measurement',
+    compare_object_views: 'spatial_relation_evidence.local_roi_comparison',
+    evidence_graph: 'spatial_relation_evidence.object_relation_graph',
+    state_chain: 'spatial_relation_evidence.state_chain',
+    evidence_detail: 'scope_refinement.stored_result_detail',
+  }
+
+  const PL_OPTION_CAPABILITIES = {
+    catalog_search: ['multidimensional_evidence.catalog', 'multidimensional_evidence.wave'],
+    evidence_views: ['multidimensional_evidence.views'],
+    evidence_routes_local: ['spatial_relation_evidence.evidence_graph_links', 'spatial_relation_evidence.figure_graph'],
+    evidence_routes_evolution: ['spatial_relation_evidence.discrete_relation_evolution', 'spatial_relation_evidence.evidence_graph_links'],
+    context_resample: ['multidimensional_evidence.d1'],
+    reference_sample: ['multidimensional_evidence.reference_sample'],
+    amr_scope: ['scope_refinement.amr_tree_query', 'scope_refinement.amr_time_space_refine'],
+    delivery_request: ['original_access.direct_pts_delivery'],
+    source_resample: ['original_access.interval_resample'],
+    visual_compare: ['spatial_relation_evidence.pair_measurement', 'spatial_relation_evidence.local_roi_comparison'],
+    observation_ledger: ['observation_ledger'],
+  }
+
   tool(
     'requirement_query',
-    'Optional lookup of all compatible visual observation abilities. Query without conditions to read attribute definitions. Theoretical support, original-context weights, and inventory counts use separate fields. Zero image delivery.',
+    'Match your current information need (without needing internal tool/algorithm names) to ALL compatible visual observation abilities & capability IDs. Query {} first for 29 attributes (including 7 need attributes: local_change_detection, spatial_context_support, temporal_evolution_tracking, hierarchical_refinement, separated_reference_candidates, ordered_retrieval_views, pixel_level_verification). Theoretical support, original-context weights (measure_weights=true), and inventory counts use separate fields. Optional; zero image delivery.',
     {
       questions: { type: 'array', description: 'Clauses of at most three terms with any/all and yes/no/unknown/not_needed.',
         items: {type: 'object', properties: {
@@ -124,10 +155,36 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
         measure_weights: args.measure_weights === true,
         weight_carrier: args.weight_carrier, weight_bounds_pts: args.weight_bounds_pts, weight_roi: args.weight_roi}
       const reply = await runBridge(runPython, config, 'requirement_query', request, exec.signal)
+      const isDynamic = Boolean(config._deferredTools?.size)
       for (const option of reply.compatible ?? []) {
         const issued = randomUUID()
         state.handles.set(issued, {request, internal: option.details})
         option.details = issued
+        const capIds = PL_OPTION_CAPABILITIES[option.id] ?? []
+        const tools = option.methods ?? []
+        const onDemandTools = isDynamic
+          ? tools.filter((t) => config._deferredTools.has(t) && !config._isToolActive?.(exec, t))
+          : []
+        option.capability_ids = capIds
+        option.tools = tools
+        const targetCap = TOOL_CAPABILITY[onDemandTools[0]] || capIds[0]
+        option.activation = onDemandTools.length
+          ? {
+              status: 'on_demand',
+              deferred_tools: onDemandTools,
+              activate_via: targetCap
+                ? { tool: 'observer_guide', arguments: { capability: targetCap } }
+                : { tool: 'observer_guide', arguments: { tool: onDemandTools[0] } },
+            }
+          : { status: 'active_in_session' }
+      }
+      reply.capability_discovery_bridge = {
+        mode: isDynamic ? 'dynamic' : 'static',
+        purpose: 'PrediLoom selects compatible capabilities from your stated information needs rather than requiring prior knowledge of internal algorithm names.',
+        mandatory: false,
+        next_step: isDynamic
+          ? 'To unlock any on_demand capability in this session, call observer_guide with its capability_ids entry (or tool name); active_in_session tools can be called directly.'
+          : 'All compatible tools above are already registered in this session and can be called directly.',
       }
       return reply
     },

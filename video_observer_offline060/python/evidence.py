@@ -138,7 +138,26 @@ def ocr(args):
     if sys.platform == "win32":
         raw = command(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File",
                        str(HERE / "ocr_windows.ps1"), args["path"], args.get("language") or ""])
-        return {"status": "completed", "channel": "OCR", "engine": "Windows.Media.Ocr", "items": json.loads(raw)}
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict):
+            if parsed.get("status") == "failed":
+                return {
+                    "status": "failed",
+                    "channel": "OCR",
+                    "engine": "Windows.Media.Ocr",
+                    "reason": parsed.get("reason", "Windows OCR failed."),
+                    "requested_language": parsed.get("requested_language"),
+                    "installed_languages": parsed.get("installed_languages", []),
+                }
+            return {
+                "status": "completed",
+                "channel": "OCR",
+                "engine": "Windows.Media.Ocr",
+                "resolved_language": parsed.get("resolved_language"),
+                "installed_languages": parsed.get("installed_languages", []),
+                "items": parsed.get("items", []),
+            }
+        return {"status": "completed", "channel": "OCR", "engine": "Windows.Media.Ocr", "items": parsed}
     return {"status": "dependency_missing", "channel": "OCR", "reason": "Configure a Tesseract executable and installed language data."}
 
 
@@ -211,6 +230,8 @@ def main():
         fn = {"pair": inspect_pair, "semantic": semantic, "ocr": ocr, "text": get_text_track, "crop": crop}[args.operation]
     try:
         result = fn(request)
+    except ValueError as exc:
+        result = {"status": "failed", "reason": str(exc)}
     except (ImportError, FileNotFoundError) as exc:
         result = {"status": "dependency_missing", "reason": str(exc)}
     except subprocess.CalledProcessError as exc:

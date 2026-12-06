@@ -433,7 +433,13 @@ export function installExtensions(ctx, config, backend) {
       const result = await compute(b, exec, 'text', { source: b.manifest.video_path, channel: a.channel,
         ffmpeg: backend.ffmpeg, ffprobe: backend.ffprobe, model: config.whisperModel, start: time.lo, end: time.hi })
       const items = result.items?.filter((r) => !a.query || r.text.toLowerCase().includes(a.query.toLowerCase()))
-      return { ...result, ...(items ? page(items, a) : {}), unfiltered_items: result.items, source_sha256: b.manifest.video_sha256, metadata_only: true }
+      return {
+        ...result,
+        ...(items ? page(items, a) : {}),
+        ...(result.items !== undefined ? { unfiltered_items: result.items } : {}),
+        source_sha256: b.manifest.video_sha256,
+        metadata_only: true,
+      }
     })
 
   if (config.observationRecords !== false) tool('observation_record',
@@ -457,8 +463,14 @@ export function installExtensions(ctx, config, backend) {
         const citations = [...new Set(a.evidence_ids ?? [])]
         const refs = await checkRefs(b, records, citations)
         const claim_scope = a.claim_scope ?? 'visual'
-        if (a.kind === 'direct' && (!refs.length || refs.some((r) => !r.allowed_scopes.includes(claim_scope)))) {
-          throw new Error(`Cited evidence type cannot directly support scope ${claim_scope}. Inspect evidence_reference or label an inference.`)
+        const bad = refs.filter((r) => !r.allowed_scopes.includes(claim_scope))
+        if (a.kind === 'direct' && (!refs.length || bad.length)) {
+          const detail = bad.map((r) => `${r.id}(${r.type}; allows=[${r.allowed_scopes.join(',')}])`).join(', ')
+          throw new Error(
+            `Cited evidence type cannot directly support scope ${claim_scope}` +
+            (detail ? `: ${detail}. Use "visual_region" for derived crops or parent original ev-* for "visual", and vo-* result_ref (or kind="inference") for "measurement".` : '.') +
+            ` Inspect evidence_reference or label an inference.`,
+          )
         }
         const entry = { event: 'observation_revision', observation_id: a.action === 'revise' ? old.observation_id : randomUUID(),
           revision_id: randomUUID(), supersedes_revision: a.action === 'revise' ? old.revision_id : null,
@@ -540,7 +552,12 @@ export function installExtensions(ctx, config, backend) {
       if (!Array.isArray(a.native_xywh) || a.native_xywh.length !== 4 || !a.native_xywh.every(Number.isSafeInteger)) throw new Error('Use integer native crop coordinates.')
       const scale = a.scale ?? 1
     if (!Number.isFinite(scale) || scale < 1 || !a.reason?.trim()) throw new Error('Provide a reason and a finite scale of at least 1.')
-    const [, , w, h] = a.native_xywh
+    const [nx, ny, w, h] = a.native_xywh
+    const maxW = b.manifest.probe?.width ?? b.manifest.width
+    const maxH = b.manifest.probe?.height ?? b.manifest.height
+    if (nx < 0 || ny < 0 || w < 1 || h < 1 || (maxW && nx + w > maxW) || (maxH && ny + h > maxH)) {
+      throw new Error(`Crop [${nx}, ${ny}, ${w}, ${h}] is outside the native image (${maxW}x${maxH}); coordinates are never silently clamped.`)
+    }
     if (w * scale > 4096 || h * scale > 4096 || w * h * scale * scale > 12_000_000) {
       throw new Error('Derived output exceeds the attachment envelope. Use a smaller crop or lower scale; original access is unchanged.')
     }
