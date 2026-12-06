@@ -1,0 +1,23 @@
+{
+  "dacf": {
+    "status": "experimental",
+    "scope_bounds_pts": [
+      30300,
+      30900
+    ],
+    "native_roi": [
+      54,
+      0,
+      160,
+      135
+    ],
+    "advisory_only": true
+  },
+  "wave_query_completed": true,
+  "cr05_spatial_completed": true,
+  "cr05_relation_dependencies": [
+    "spatial"
+  ],
+  "metadata_auto_attachments": 0,
+  "native_addresses_verified": 49
+}

@@ -1,0 +1,789 @@
+{
+  "mode": "C",
+  "video_sha": "9559783f64a280a8c8678ae3314923f4c8793eac6afd8551ab36ff3c6e194fca",
+  "clock": [
+    [
+      0,
+      0
+    ],
+    [
+      100,
+      0.1
+    ],
+    [
+      200,
+      0.2
+    ],
+    [
+      400,
+      0.4
+    ],
+    [
+      500,
+      0.5
+    ],
+    [
+      600,
+      0.6
+    ],
+    [
+      800,
+      0.8
+    ],
+    [
+      900,
+      0.9
+    ],
+    [
+      1000,
+      1
+    ],
+    [
+      1200,
+      1.2
+    ],
+    [
+      1300,
+      1.3
+    ],
+    [
+      1400,
+      1.4
+    ],
+    [
+      1600,
+      1.6
+    ],
+    [
+      1700,
+      1.7
+    ],
+    [
+      1800,
+      1.8
+    ],
+    [
+      2000,
+      2
+    ],
+    [
+      2100,
+      2.1
+    ],
+    [
+      2200,
+      2.2
+    ],
+    [
+      2400,
+      2.4
+    ],
+    [
+      2500,
+      2.5
+    ],
+    [
+      2600,
+      2.6
+    ],
+    [
+      2800,
+      2.8
+    ],
+    [
+      2900,
+      2.9
+    ],
+    [
+      30300,
+      30.3
+    ],
+    [
+      30500,
+      30.5
+    ],
+    [
+      30600,
+      30.6
+    ],
+    [
+      30700,
+      30.7
+    ],
+    [
+      30900,
+      30.9
+    ],
+    [
+      31000,
+      31
+    ],
+    [
+      31100,
+      31.1
+    ],
+    [
+      31300,
+      31.3
+    ],
+    [
+      31400,
+      31.4
+    ],
+    [
+      31500,
+      31.5
+    ],
+    [
+      31700,
+      31.7
+    ],
+    [
+      31800,
+      31.8
+    ],
+    [
+      31900,
+      31.9
+    ],
+    [
+      32100,
+      32.1
+    ],
+    [
+      32200,
+      32.2
+    ],
+    [
+      32300,
+      32.3
+    ],
+    [
+      32500,
+      32.5
+    ],
+    [
+      32600,
+      32.6
+    ],
+    [
+      32700,
+      32.7
+    ],
+    [
+      32900,
+      32.9
+    ],
+    [
+      33000,
+      33
+    ],
+    [
+      33100,
+      33.1
+    ],
+    [
+      33300,
+      33.3
+    ],
+    [
+      33400,
+      33.4
+    ],
+    [
+      33500,
+      33.5
+    ],
+    [
+      33700,
+      33.7
+    ]
+  ],
+  "total_ms": 38175.651125,
+  "cache_bytes": 53187321,
+  "pictureHashes": [
+    "eca3e637ada68e04d409a73edad0bf97f0d4f5db9185b431f3947629667e5517",
+    "af0f8184b09b9869ebe38aa34fe225dc94e71fe714cb86271b31ea039d78ff5b"
+  ],
+  "receipts": [
+    {
+      "label": "open",
+      "tool": "video_open",
+      "ms": 685.75,
+      "attachments": 0,
+      "response_bytes": 299,
+      "media_processes": 3,
+      "computation": "uncomputed",
+      "cache_hit": null
+    },
+    {
+      "label": "time_clock",
+      "tool": "catalog_search",
+      "ms": 1.25,
+      "attachments": 0,
+      "response_bytes": 1951,
+      "media_processes": 0,
+      "computation": "uncomputed",
+      "cache_hit": null
+    },
+    {
+      "label": "purpose",
+      "tool": "observation_goal",
+      "ms": 2.14,
+      "attachments": 0,
+      "response_bytes": 358,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "first_original",
+      "tool": "delivery_request",
+      "ms": 228.14,
+      "attachments": 2,
+      "response_bytes": 792,
+      "media_processes": 2,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "coverage",
+      "tool": "observation_coverage",
+      "ms": 2.97,
+      "attachments": 0,
+      "response_bytes": 481,
+      "media_processes": 0,
+      "computation": "uncomputed",
+      "cache_hit": null
+    },
+    {
+      "label": "pl_theoretical",
+      "tool": "requirement_query",
+      "ms": 62.64,
+      "attachments": 0,
+      "response_bytes": 6596,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "D2_first",
+      "tool": "catalog_search",
+      "ms": 417.27,
+      "attachments": 0,
+      "response_bytes": 2957,
+      "media_processes": 1,
+      "computation": {
+        "catalogue": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "D2"
+          ],
+          "requested_pts": [
+            800,
+            2000
+          ],
+          "evaluated_source_count": 10,
+          "support_address_count": 23,
+          "support_bounds_pts": [
+            0,
+            2900
+          ],
+          "computation": {
+            "dimension_windows_reused": 0,
+            "raster_emitted_by_decoder": 23,
+            "dimension_windows_computed": 1
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "D2_overlap",
+      "tool": "catalog_search",
+      "ms": 215.06,
+      "attachments": 0,
+      "response_bytes": 2604,
+      "media_processes": 0,
+      "computation": {
+        "catalogue": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "D2"
+          ],
+          "requested_pts": [
+            1600,
+            2600
+          ],
+          "evaluated_source_count": 9,
+          "support_address_count": 23,
+          "support_bounds_pts": [
+            0,
+            2900
+          ],
+          "computation": {
+            "dimension_windows_reused": 1
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "R3",
+      "tool": "evidence_routes",
+      "ms": 2107.6,
+      "attachments": 0,
+      "response_bytes": 6595,
+      "media_processes": 1,
+      "computation": {
+        "relations": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "R3"
+          ],
+          "requested_pts": [
+            800,
+            2000
+          ],
+          "evaluated_source_count": 10,
+          "support_address_count": 16,
+          "support_bounds_pts": [
+            400,
+            2500
+          ],
+          "comparison_root_count": 31,
+          "computation": {
+            "tracks_computed": 31,
+            "coherent_groups_computed": 31,
+            "R3_computed": 31
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "R4",
+      "tool": "evidence_routes",
+      "ms": 1230.63,
+      "attachments": 0,
+      "response_bytes": 6673,
+      "media_processes": 0,
+      "computation": {
+        "relations": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "R4"
+          ],
+          "requested_pts": [
+            800,
+            2000
+          ],
+          "evaluated_source_count": 10,
+          "support_address_count": 16,
+          "support_bounds_pts": [
+            400,
+            2500
+          ],
+          "comparison_root_count": 31,
+          "computation": {
+            "tracks_reused": 31,
+            "coherent_groups_reused": 31,
+            "R4_computed": 31
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "spatial",
+      "tool": "evidence_routes",
+      "ms": 1647.88,
+      "attachments": 0,
+      "response_bytes": 3813,
+      "media_processes": 1,
+      "computation": {
+        "relations": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "spatial"
+          ],
+          "requested_pts": [
+            800,
+            2000
+          ],
+          "evaluated_source_count": 10,
+          "support_address_count": 23,
+          "support_bounds_pts": [
+            0,
+            2900
+          ],
+          "comparison_root_count": 0,
+          "computation": {
+            "paired_direction": 72,
+            "component_label": 70,
+            "paired_edge_pass": 70,
+            "spatial_comparison_pairs": 41
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "figure",
+      "tool": "relation_figure2",
+      "ms": 2520.76,
+      "attachments": 0,
+      "response_bytes": 14910,
+      "media_processes": 0,
+      "computation": {
+        "catalogue": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "D1",
+            "D2",
+            "D3",
+            "D4",
+            "D5",
+            "D6"
+          ],
+          "requested_pts": [
+            1300,
+            1300
+          ],
+          "evaluated_source_count": 1,
+          "support_address_count": 23,
+          "support_bounds_pts": [
+            0,
+            2900
+          ],
+          "computation": {
+            "dimension_windows_reused": 1,
+            "raster_emitted_by_decoder": 0,
+            "dimension_windows_computed": 5
+          }
+        },
+        "relations": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "R0",
+            "R1",
+            "R3",
+            "R4",
+            "spatial"
+          ],
+          "requested_pts": [
+            1300,
+            1300
+          ],
+          "evaluated_source_count": 1,
+          "support_address_count": 23,
+          "support_bounds_pts": [
+            0,
+            2900
+          ],
+          "comparison_root_count": 7,
+          "computation": {
+            "tracks_reused": 7,
+            "coherent_groups_reused": 7,
+            "R3_reused": 7,
+            "R4_reused": 7,
+            "R0_pair_attempts": 2,
+            "paired_direction": 72,
+            "component_label": 70,
+            "paired_edge_pass": 70,
+            "spatial_comparison_pairs": 41
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "amr_scope",
+      "tool": "amr_scope",
+      "ms": 1126.46,
+      "attachments": 0,
+      "response_bytes": 3537,
+      "media_processes": 3,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "amr_scope_overlap",
+      "tool": "amr_scope",
+      "ms": 1024.18,
+      "attachments": 0,
+      "response_bytes": 3535,
+      "media_processes": 2,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "evolution",
+      "tool": "evidence_routes",
+      "ms": 5615.64,
+      "attachments": 0,
+      "response_bytes": 5366,
+      "media_processes": 1,
+      "computation": {
+        "relations": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "E"
+          ],
+          "requested_pts": [
+            2100,
+            32200
+          ],
+          "evaluated_source_count": 22,
+          "support_address_count": 49,
+          "support_bounds_pts": [
+            0,
+            33700
+          ],
+          "comparison_root_count": 0,
+          "computation": {
+            "tracks_computed": 63,
+            "coherent_groups_computed": 63,
+            "R3_computed": 63,
+            "R4_computed": 63,
+            "E_tracking_pair_calls": 84,
+            "E_intermediate_raster_reuses": 123,
+            "tracks_reused": 26,
+            "coherent_groups_reused": 26,
+            "R3_reused": 26,
+            "R4_reused": 26
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "resample_A",
+      "tool": "context_resample",
+      "ms": 450.69,
+      "attachments": 0,
+      "response_bytes": 828,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "resample_B",
+      "tool": "context_resample",
+      "ms": 320.41,
+      "attachments": 0,
+      "response_bytes": 993,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "resample_C",
+      "tool": "context_resample",
+      "ms": 240.16,
+      "attachments": 0,
+      "response_bytes": 875,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "resample_D",
+      "tool": "context_resample",
+      "ms": 912.68,
+      "attachments": 0,
+      "response_bytes": 1080,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "reference",
+      "tool": "reference_sample",
+      "ms": 478.12,
+      "attachments": 0,
+      "response_bytes": 1176,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "pl_measure",
+      "tool": "requirement_query",
+      "ms": 224.4,
+      "attachments": 0,
+      "response_bytes": 7064,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "pl_expand",
+      "tool": "requirement_expand",
+      "ms": 211.85,
+      "attachments": 0,
+      "response_bytes": 974,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "pl_cached",
+      "tool": "requirement_query",
+      "ms": 202.13,
+      "attachments": 0,
+      "response_bytes": 7064,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "global_dimension",
+      "tool": "evidence_views",
+      "ms": 685.39,
+      "attachments": 0,
+      "response_bytes": 1395,
+      "media_processes": 1,
+      "computation": {
+        "catalogue": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "D2"
+          ],
+          "requested_pts": [
+            0,
+            33700
+          ],
+          "evaluated_source_count": 49,
+          "support_address_count": 49,
+          "support_bounds_pts": [
+            0,
+            33700
+          ],
+          "computation": {
+            "dimension_windows_reused": 1,
+            "raster_emitted_by_decoder": 26,
+            "dimension_windows_computed": 1
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "local_again",
+      "tool": "catalog_search",
+      "ms": 2,
+      "attachments": 0,
+      "response_bytes": 2956,
+      "media_processes": 0,
+      "computation": {
+        "catalogue": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "D2"
+          ],
+          "requested_pts": [
+            800,
+            2000
+          ],
+          "evaluated_source_count": 10,
+          "support_address_count": 23,
+          "support_bounds_pts": [
+            0,
+            2900
+          ],
+          "computation": {
+            "dimension_windows_reused": 0,
+            "raster_emitted_by_decoder": 23,
+            "dimension_windows_computed": 1
+          }
+        }
+      },
+      "cache_hit": true
+    },
+    {
+      "label": "resumed",
+      "tool": "evidence_routes",
+      "ms": 318.25,
+      "attachments": 0,
+      "response_bytes": 4963,
+      "media_processes": 0,
+      "computation": {
+        "relations": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "R0"
+          ],
+          "requested_pts": [
+            1600,
+            2600
+          ],
+          "evaluated_source_count": 9,
+          "support_address_count": 12,
+          "support_bounds_pts": [
+            1400,
+            2900
+          ],
+          "comparison_root_count": 11,
+          "computation": {
+            "R0_pair_attempts": 11
+          }
+        }
+      },
+      "cache_hit": false
+    },
+    {
+      "label": "resumed_cached",
+      "tool": "evidence_routes",
+      "ms": 22.1,
+      "attachments": 0,
+      "response_bytes": 4962,
+      "media_processes": 0,
+      "computation": {
+        "relations": {
+          "status": "computed",
+          "outside_output": "uncomputed",
+          "capabilities": [
+            "R0"
+          ],
+          "requested_pts": [
+            1600,
+            2600
+          ],
+          "evaluated_source_count": 9,
+          "support_address_count": 12,
+          "support_bounds_pts": [
+            1400,
+            2900
+          ],
+          "comparison_root_count": 11,
+          "computation": {
+            "R0_pair_attempts": 11
+          }
+        }
+      },
+      "cache_hit": true
+    },
+    {
+      "label": "explicit_full",
+      "tool": "video_open",
+      "ms": 17056.43,
+      "attachments": 0,
+      "response_bytes": 359,
+      "media_processes": 8,
+      "computation": "computed",
+      "cache_hit": null
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "B": {
+    "failed_extension_events": [
+      {
+        "event": "extension_call",
+        "tool": "evidence_routes",
+        "status": "failed",
+        "error": "cancelled",
+        "video_sha256": "9559783f64a280a8c8678ae3314923f4c8793eac6afd8551ab36ff3c6e194fca"
+      }
+    ],
+    "resumed_fresh": true,
+    "repeat_cache_hit": true
+  },
+  "C": {
+    "failed_extension_events": [
+      {
+        "event": "extension_call",
+        "tool": "evidence_routes",
+        "status": "failed",
+        "error": "cancelled",
+        "video_sha256": "9559783f64a280a8c8678ae3314923f4c8793eac6afd8551ab36ff3c6e194fca"
+      }
+    ],
+    "resumed_fresh": true,
+    "repeat_cache_hit": true
+  }
+}

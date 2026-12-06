@@ -1,0 +1,440 @@
+{
+  "mode": "A",
+  "video_sha": "9559783f64a280a8c8678ae3314923f4c8793eac6afd8551ab36ff3c6e194fca",
+  "clock": [
+    [
+      0,
+      0
+    ],
+    [
+      100,
+      0.1
+    ],
+    [
+      200,
+      0.2
+    ],
+    [
+      400,
+      0.4
+    ],
+    [
+      500,
+      0.5
+    ],
+    [
+      600,
+      0.6
+    ],
+    [
+      800,
+      0.8
+    ],
+    [
+      900,
+      0.9
+    ],
+    [
+      1000,
+      1
+    ],
+    [
+      1200,
+      1.2
+    ],
+    [
+      1300,
+      1.3
+    ],
+    [
+      1400,
+      1.4
+    ],
+    [
+      1600,
+      1.6
+    ],
+    [
+      1700,
+      1.7
+    ],
+    [
+      1800,
+      1.8
+    ],
+    [
+      2000,
+      2
+    ],
+    [
+      2100,
+      2.1
+    ],
+    [
+      2200,
+      2.2
+    ],
+    [
+      2400,
+      2.4
+    ],
+    [
+      2500,
+      2.5
+    ],
+    [
+      2600,
+      2.6
+    ],
+    [
+      2800,
+      2.8
+    ],
+    [
+      2900,
+      2.9
+    ],
+    [
+      30300,
+      30.3
+    ],
+    [
+      30500,
+      30.5
+    ],
+    [
+      30600,
+      30.6
+    ],
+    [
+      30700,
+      30.7
+    ],
+    [
+      30900,
+      30.9
+    ],
+    [
+      31000,
+      31
+    ],
+    [
+      31100,
+      31.1
+    ],
+    [
+      31300,
+      31.3
+    ],
+    [
+      31400,
+      31.4
+    ],
+    [
+      31500,
+      31.5
+    ],
+    [
+      31700,
+      31.7
+    ],
+    [
+      31800,
+      31.8
+    ],
+    [
+      31900,
+      31.9
+    ],
+    [
+      32100,
+      32.1
+    ],
+    [
+      32200,
+      32.2
+    ],
+    [
+      32300,
+      32.3
+    ],
+    [
+      32500,
+      32.5
+    ],
+    [
+      32600,
+      32.6
+    ],
+    [
+      32700,
+      32.7
+    ],
+    [
+      32900,
+      32.9
+    ],
+    [
+      33000,
+      33
+    ],
+    [
+      33100,
+      33.1
+    ],
+    [
+      33300,
+      33.3
+    ],
+    [
+      33400,
+      33.4
+    ],
+    [
+      33500,
+      33.5
+    ],
+    [
+      33700,
+      33.7
+    ]
+  ],
+  "total_ms": 25655.589219,
+  "cache_bytes": 29746434,
+  "pictureHashes": [
+    "eca3e637ada68e04d409a73edad0bf97f0d4f5db9185b431f3947629667e5517",
+    "af0f8184b09b9869ebe38aa34fe225dc94e71fe714cb86271b31ea039d78ff5b"
+  ],
+  "receipts": [
+    {
+      "label": "open",
+      "tool": "video_open",
+      "ms": 18175.57,
+      "attachments": 0,
+      "response_bytes": 327,
+      "media_processes": 7,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "time_clock",
+      "tool": "catalog_search",
+      "ms": 1.61,
+      "attachments": 0,
+      "response_bytes": 2596,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "purpose",
+      "tool": "observation_goal",
+      "ms": 3.59,
+      "attachments": 0,
+      "response_bytes": 358,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "first_original",
+      "tool": "delivery_request",
+      "ms": 367.96,
+      "attachments": 2,
+      "response_bytes": 800,
+      "media_processes": 3,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "coverage",
+      "tool": "observation_coverage",
+      "ms": 2.84,
+      "attachments": 0,
+      "response_bytes": 450,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "D2_first",
+      "tool": "catalog_search",
+      "ms": 0.8,
+      "attachments": 0,
+      "response_bytes": 2596,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "D2_overlap",
+      "tool": "catalog_search",
+      "ms": 0.8,
+      "attachments": 0,
+      "response_bytes": 2387,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "R3",
+      "tool": "evidence_routes",
+      "ms": 17.27,
+      "attachments": 0,
+      "response_bytes": 6241,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "R4",
+      "tool": "evidence_routes",
+      "ms": 7.3,
+      "attachments": 0,
+      "response_bytes": 6241,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "spatial",
+      "tool": "evidence_routes",
+      "ms": 4.54,
+      "attachments": 0,
+      "response_bytes": 3427,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "figure",
+      "tool": "relation_figure2",
+      "ms": 216.99,
+      "attachments": 0,
+      "response_bytes": 14081,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "amr_scope",
+      "tool": "amr_scope",
+      "ms": 1313.5,
+      "attachments": 0,
+      "response_bytes": 3537,
+      "media_processes": 4,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "amr_scope_overlap",
+      "tool": "amr_scope",
+      "ms": 1251.12,
+      "attachments": 0,
+      "response_bytes": 3535,
+      "media_processes": 3,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "evolution",
+      "tool": "evidence_routes",
+      "ms": 21.47,
+      "attachments": 0,
+      "response_bytes": 4850,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "resample_A",
+      "tool": "context_resample",
+      "ms": 242.42,
+      "attachments": 0,
+      "response_bytes": 828,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "resample_B",
+      "tool": "context_resample",
+      "ms": 1980.04,
+      "attachments": 0,
+      "response_bytes": 893,
+      "media_processes": 2,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "resample_C",
+      "tool": "context_resample",
+      "ms": 389.74,
+      "attachments": 0,
+      "response_bytes": 875,
+      "media_processes": 1,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "resample_D",
+      "tool": "context_resample",
+      "ms": 293.79,
+      "attachments": 0,
+      "response_bytes": 979,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "reference",
+      "tool": "reference_sample",
+      "ms": 263.17,
+      "attachments": 0,
+      "response_bytes": 1103,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "pl_measure",
+      "tool": "requirement_query",
+      "ms": 268.97,
+      "attachments": 0,
+      "response_bytes": 9435,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "global_dimension",
+      "tool": "evidence_views",
+      "ms": 476.11,
+      "attachments": 0,
+      "response_bytes": 1044,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "local_again",
+      "tool": "catalog_search",
+      "ms": 1.3,
+      "attachments": 0,
+      "response_bytes": 2596,
+      "media_processes": 0,
+      "computation": null,
+      "cache_hit": null
+    },
+    {
+      "label": "explicit_full",
+      "tool": "video_open",
+      "ms": 327.69,
+      "attachments": 0,
+      "response_bytes": 326,
+      "media_processes": 1,
+      "computation": null,
+      "cache_hit": null
+    }
+  ]
+}

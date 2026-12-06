@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "video_sha256": "c967b68a765c0cf8965c7854767bac7e7ec2742ffe4d1016898dd5b4155e8e85",
+  "time_base": "1/1000",
+  "dynamic_initial_tools": 10,
+  "static_fallback_tools": 40,
+  "mcp_tools": 40,
+  "local_relation_routes": 4,
+  "explicit_image_attachments": 4,
+  "metadata_auto_attachments": 0,
+  "e2e_evidence_count": 4
+}

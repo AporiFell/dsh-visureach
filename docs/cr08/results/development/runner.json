@@ -1,0 +1,26 @@
+{
+  "A": {
+    "runner_wall_ms": 25639.585202000035,
+    "peak_child_rss_kib": 203076,
+    "block_inputs": 0,
+    "block_outputs": 67072,
+    "user_cpu_seconds": 32.319139,
+    "system_cpu_seconds": 6.893549
+  },
+  "B": {
+    "runner_wall_ms": 68972.909244,
+    "peak_child_rss_kib": 204544,
+    "block_inputs": 0,
+    "block_outputs": 486688,
+    "user_cpu_seconds": 77.165155,
+    "system_cpu_seconds": 12.001012
+  },
+  "C": {
+    "runner_wall_ms": 38762.85748600003,
+    "peak_child_rss_kib": 203636,
+    "block_inputs": 0,
+    "block_outputs": 153232,
+    "user_cpu_seconds": 50.466697,
+    "system_cpu_seconds": 8.994613
+  }
+}

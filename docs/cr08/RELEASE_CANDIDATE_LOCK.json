@@ -1,0 +1,63 @@
+{
+  "schema": "cr08-release-candidate-v1",
+  "baseline": {
+    "EvidenWeft": "f00a4b30e39160a1a323eaaa88dd73a52e2348af",
+    "PrediLoom": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
+    "VisuReach_requested": {
+      "branch": "bm01/post-r1-opt",
+      "short_sha": "20e586f",
+      "verified": false,
+      "remote_ref_found": false,
+      "github_commit_api_status": 422
+    },
+    "VisuReach_tested": "c5e5ea8b6b999581538efa67d34dee9ebff805c0"
+  },
+  "candidate": {
+    "branch": "research/cloud-cr08",
+    "EvidenWeft": "f58ffda28e6cf5aa61fd448e34b7538cb47837fd",
+    "PrediLoom": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
+    "VisuReach": "1764586d1398dddbec3b35c68b266f86f78d8c1d",
+    "npm": {
+      "name": "@local/dsh-video-observer",
+      "version": "0.7.0-rc.1",
+      "sha256": "1008caf08655a74a73b4b87a96b072244fdc24f91adcf7717dc342ef4d276e76"
+    },
+    "package_versions": {
+      "evidenweft-runtime": "0.7.0rc1",
+      "prediloom": "0.4.0rc1",
+      "numpy": "2.5.5",
+      "opencv-python-headless": "5.0.0.93",
+      "Pillow": "13.0.0",
+      "DSH": "0.2.0-rc.2",
+      "Node": "24.22.3",
+      "Python": "3.12.14",
+      "FFmpeg": "7.1.5-0+deb13u1"
+    }
+  },
+  "acceptance": {
+    "holdout": {
+      "sha256": "9559783f64a280a8c8678ae3314923f4c8793eac6afd8551ab36ff3c6e194fca",
+      "synthetic": true,
+      "frame_count": 49,
+      "time_base": "1/1000",
+      "nominations_and_relation_sets_equal": true,
+      "source_pts_equal": true,
+      "explicit_png_sha_equal": true,
+      "resampling_and_weight_equal": true,
+      "all_49_original_pts_delivered": true,
+      "fixture_generator_sha256": "fd9f48af7593be9cab30be851b5d88715b827ae47594c28e9d667f89f4037eaf",
+      "request_sequence_sha256": "c597022aab12bb1ead42af56a0bf7a4cf430476118a5f916b38c8daee00b8e06"
+    },
+    "metadata_automatic_attachments": 0,
+    "paid_model_calls": 0,
+    "sdk_and_mcp": true,
+    "AGY_BM_installation": "pending",
+    "private_B0": "not_run",
+    "active_interruption_resume": true,
+    "regression_counts": {
+      "EvidenWeft": 6,
+      "PrediLoom": 39,
+      "VisuReach_IC01": "passed"
+    }
+  }
+}

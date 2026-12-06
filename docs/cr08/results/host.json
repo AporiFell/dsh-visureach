@@ -1,0 +1,16 @@
+{
+  "sdk_initial": 10,
+  "sdk_activated": 11,
+  "session_isolation": true,
+  "mcp_tools": 40,
+  "source_files_at_open": [
+    "catalog.json",
+    "clock.json",
+    "manifest.json",
+    "wave.json"
+  ],
+  "metadata_auto_attachments": 0,
+  "sdk_mcp_png_sha256": "c9367bb4653e77485a453c22a6f4c48123b329d1bd8f1b3db9b27dc3d7f103da",
+  "exact_pts": 600,
+  "paid_model_calls": 0
+}

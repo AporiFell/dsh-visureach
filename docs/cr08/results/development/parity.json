@@ -1,0 +1,556 @@
+{
+  "B": {
+    "snapshots": [
+      {
+        "nominations": {
+          "expected": 318,
+          "actual": 318,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          0,
+          32800
+        ],
+        "dimensions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "D5",
+          "D6"
+        ],
+        "relation_routes": {
+          "expected": 3727,
+          "actual": 3727,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 444,
+          "actual": 444,
+          "missing": 0,
+          "extra": 0
+        },
+        "spatial": {
+          "expected": 889,
+          "actual": 889,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          0,
+          32800
+        ],
+        "channels": [
+          "R0",
+          "R1",
+          "R3",
+          "R4",
+          "spatial"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 94,
+          "actual": 94,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          0,
+          32800
+        ],
+        "dimensions": [
+          "D2"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 16,
+          "actual": 16,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          0,
+          32800
+        ],
+        "dimensions": [
+          "D6"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 1146,
+          "actual": 1146,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 133,
+          "actual": 133,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          0,
+          32800
+        ],
+        "channels": [
+          "R3"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 110,
+          "actual": 110,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          0,
+          32800
+        ],
+        "dimensions": [
+          "D2",
+          "D6"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 323,
+          "actual": 323,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 45,
+          "actual": 45,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          0,
+          32800
+        ],
+        "channels": [
+          "R0"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 0,
+          "actual": 0,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 0,
+          "actual": 0,
+          "missing": 0,
+          "extra": 0
+        },
+        "spatial": {
+          "expected": 889,
+          "actual": 889,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          0,
+          32800
+        ],
+        "channels": [
+          "spatial"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 1146,
+          "actual": 1146,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 133,
+          "actual": 133,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          0,
+          32800
+        ],
+        "channels": [
+          "R4"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 0,
+          "actual": 0,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 0,
+          "actual": 0,
+          "missing": 0,
+          "extra": 0
+        },
+        "evolution": {
+          "expected": 164,
+          "actual": 164,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          0,
+          32800
+        ],
+        "channels": [
+          "E"
+        ]
+      }
+    ],
+    "resampling": {
+      "resample_A": {
+        "carrier_pts": true,
+        "selected_pts": true,
+        "positive_pts": true,
+        "unknown_pts": true,
+        "failed_pts": true,
+        "retained_pts": true,
+        "new_pts": true,
+        "carrier_weight": true
+      },
+      "resample_B": {
+        "carrier_pts": true,
+        "selected_pts": true,
+        "positive_pts": true,
+        "unknown_pts": true,
+        "failed_pts": true,
+        "retained_pts": true,
+        "new_pts": true,
+        "carrier_weight": true
+      },
+      "resample_C": {
+        "carrier_pts": true,
+        "selected_pts": true,
+        "positive_pts": true,
+        "unknown_pts": true,
+        "failed_pts": true,
+        "retained_pts": true,
+        "new_pts": true,
+        "carrier_weight": true
+      },
+      "resample_D": {
+        "carrier_pts": true,
+        "selected_pts": true,
+        "positive_pts": true,
+        "unknown_pts": true,
+        "failed_pts": true,
+        "retained_pts": true,
+        "new_pts": true,
+        "carrier_weight": true
+      }
+    },
+    "weight_exact": true,
+    "exact_clock": true,
+    "original_sha_match": true
+  },
+  "C": {
+    "snapshots": [
+      {
+        "relation_routes": {
+          "expected": 80,
+          "actual": 80,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 11,
+          "actual": 11,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          1200,
+          2000
+        ],
+        "channels": [
+          "R0"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 333,
+          "actual": 333,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 38,
+          "actual": 38,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          600,
+          1500
+        ],
+        "channels": [
+          "R3"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 20,
+          "actual": 20,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          600,
+          1500
+        ],
+        "dimensions": [
+          "D2"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 23,
+          "actual": 23,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          600,
+          1500
+        ],
+        "dimensions": [
+          "D2",
+          "D6"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 6,
+          "actual": 6,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          1000,
+          1000
+        ],
+        "dimensions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "D5",
+          "D6"
+        ],
+        "relation_routes": {
+          "expected": 269,
+          "actual": 269,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 36,
+          "actual": 36,
+          "missing": 0,
+          "extra": 0
+        },
+        "spatial": {
+          "expected": 25,
+          "actual": 25,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          1000,
+          1000
+        ],
+        "channels": [
+          "R0",
+          "R1",
+          "R3",
+          "R4",
+          "spatial"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 18,
+          "actual": 18,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          1200,
+          2000
+        ],
+        "dimensions": [
+          "D2"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 333,
+          "actual": 333,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 38,
+          "actual": 38,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          600,
+          1500
+        ],
+        "channels": [
+          "R4"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 0,
+          "actual": 0,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 0,
+          "actual": 0,
+          "missing": 0,
+          "extra": 0
+        },
+        "spatial": {
+          "expected": 221,
+          "actual": 221,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          600,
+          1500
+        ],
+        "channels": [
+          "spatial"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 94,
+          "actual": 94,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          0,
+          32800
+        ],
+        "dimensions": [
+          "D2"
+        ]
+      },
+      {
+        "nominations": {
+          "expected": 3,
+          "actual": 3,
+          "missing": 0,
+          "extra": 0
+        },
+        "catalogue_scope": [
+          600,
+          1500
+        ],
+        "dimensions": [
+          "D6"
+        ]
+      },
+      {
+        "relation_routes": {
+          "expected": 0,
+          "actual": 0,
+          "missing": 0,
+          "extra": 0
+        },
+        "raw_measurements": {
+          "expected": 0,
+          "actual": 0,
+          "missing": 0,
+          "extra": 0
+        },
+        "evolution": {
+          "expected": 100,
+          "actual": 100,
+          "missing": 0,
+          "extra": 0
+        },
+        "relation_scope": [
+          1600,
+          31700
+        ],
+        "channels": [
+          "E"
+        ]
+      }
+    ],
+    "resampling": {
+      "resample_A": {
+        "carrier_pts": true,
+        "selected_pts": true,
+        "positive_pts": true,
+        "unknown_pts": true,
+        "failed_pts": true,
+        "retained_pts": true,
+        "new_pts": true,
+        "carrier_weight": true
+      },
+      "resample_B": {
+        "carrier_pts": true,
+        "selected_pts": true,
+        "positive_pts": true,
+        "unknown_pts": true,
+        "failed_pts": true,
+        "retained_pts": true,
+        "new_pts": true,
+        "carrier_weight": true
+      },
+      "resample_C": {
+        "carrier_pts": true,
+        "selected_pts": true,
+        "positive_pts": true,
+        "unknown_pts": true,
+        "failed_pts": true,
+        "retained_pts": true,
+        "new_pts": true,
+        "carrier_weight": true
+      },
+      "resample_D": {
+        "carrier_pts": true,
+        "selected_pts": true,
+        "positive_pts": true,
+        "unknown_pts": true,
+        "failed_pts": true,
+        "retained_pts": true,
+        "new_pts": true,
+        "carrier_weight": true
+      }
+    },
+    "weight_exact": true,
+    "exact_clock": true,
+    "original_sha_match": true
+  },
+  "all_scoped_sets_equal": true,
+  "all_resampling_and_weight_equal": true
+}
