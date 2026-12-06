@@ -245,6 +245,8 @@ function run(command, argv, signal, cwd, ffmpegPath = '') {
     child.stderr?.setEncoding('utf8')
     child.stdout?.on('data', (chunk) => { stdout += chunk })
     child.stderr?.on('data', (chunk) => { stderr += chunk })
+    child.stdout?.on('error', () => {})
+    child.stderr?.on('error', () => {})
     child.on('error', (error) => {
       signal?.removeEventListener('abort', onAbort)
       reject(error)
