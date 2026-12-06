@@ -62,3 +62,9 @@ EvidenWeft 源帧密度、实际原图及选择研究固定在提交 `5574ccdae6
 | `AporiFell/dsh-visureach` | 基线 `4b600cc0aa31244098024da4d2c570424f2acfec` | Stage 18 `b049a43`、Stage 19 `b2b67c0`、目录 `4b600cc` | DSH Cordis / MCP 宿主接入、动态披露与静态回退、原图交付、修订台账与独立重解码校验 |
 
 [EvidenWeft B0 配置](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/benchmark/B0.json) · [独立开发流程](https://github.com/AporiFell/EvidenWeft/blob/research/bwi-01/WORKFLOW.md) · [IC-01 集成清单](ic01/INTEGRATION_MANIFEST.md)
+
+## CR-08 候选
+
+独立分支 `research/cloud-cr08` 仅在 IC-01 入口默认执行源绑定。
+显式调用 `video_open({path, analysis:"full"})` 运行完整参考流程。
+CR-08 冻结、依赖及工程验收见 [docs/cr08](cr08/)。

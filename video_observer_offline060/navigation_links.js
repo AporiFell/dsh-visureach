@@ -78,14 +78,26 @@ function catalogueFrontier(b, anchor, hops, receipts) {
 export function installNavigationLinks(tool, config, { backend, page, loadResult }) {
   if (config.linkedRetrieval === false) return
   tool('evidence_routes', 'Find linked catalogue and local figure evidence, original and crop receipts, objects, states, revisions and text by source time. Filter by candidate, revision or root. Compare two times by nomination roles or follow graph neighbors. Results retain their support boundary.',
-    { start: number, end: number, anchor_pts: integer, hops: integer, root: text, relation: text, query: text,
+    { start: number, end: number, anchor_pts: integer, hops: integer, root: text, relation: text,
+      ...(config.stage18Measurement ? { relation_channel: {type: 'string', enum: ['R0','R1','R3','R4'],
+        description: 'Optional independent relation arm for channel=local_relation.'} } : {}), query: text,
       candidate_id: text, revision_id: text, compare_to_pts: integer,
       cursor: integer, page_size: integer, channel: { type: 'string', enum: ['catalogue', 'original', 'derived', 'ocr', 'asr', 'subtitle', 'semantic', 'computed', 'object', 'state', 'observation', 'graph',
         ...(config.stage18Measurement ? ['local_measurement','local_relation'] : []),
-        ...(config.stage18Evolution ? ['relation_evolution'] : [])] } }, [], async (b, a) => {
+        ...(config.stage18Evolution ? ['relation_evolution'] : [])] } }, [], async (b, a, exec) => {
       const history = (await b.ledger.read()).filter((r) => r.video_sha256 === b.manifest.video_sha256)
       const source = b.manifest.video_sha256
       const { lo, hi } = backend.selection(b, a.start, a.end)
+      const bounds = backend.ptsRange(b, lo, hi)
+      if (a.relation_channel && a.channel !== 'local_relation') throw new Error('Use relation_channel with channel=local_relation.')
+      const anchor = a.anchor_pts
+      if (anchor != null && !b.manifest.pool.some(r => r.pts === anchor)) throw new Error('Use an exact source anchor PTS.')
+      const channels = a.channel === 'local_relation' ? (a.relation_channel ? [a.relation_channel] : ['R0','R1','R3','R4'])
+        : a.channel === 'local_measurement' ? ['spatial'] : a.channel === 'relation_evolution' ? ['E'] : []
+      const needsCatalogue = !a.channel || a.channel === 'catalogue' || a.compare_to_pts != null
+      b = await backend.prepare(b, { dimensions: needsCatalogue, relations: channels,
+        bounds: anchor != null && a.compare_to_pts == null && channels.length ? [anchor, anchor]
+          : a.compare_to_pts != null ? undefined : bounds }, exec.signal)
       const rows = []
       const delivered = backend.evidence(history, source)
       const receipts = new Map(delivered.map((r) => [r.pts, { ...r, frame_id: frameRoot(b, r) }]))
@@ -128,7 +140,7 @@ export function installNavigationLinks(tool, config, { backend, page, loadResult
             }
           } else {
             for (const m of scoped.per_pts[sample.pts] ?? []) {
-              if (localIds.has(m.id)) continue
+              if (localIds.has(m.id) || a.relation_channel && m.channel !== a.relation_channel) continue
               localIds.add(m.id)
               add({channel:a.channel, start:timeFrames.get(m.pts[0]).seconds,end:timeFrames.get(m.pts[1]).seconds,
                 pts:m.pts, frame_id:m.source_frame_ids[0], roots:[m.root], label:m.channel,
@@ -144,7 +156,9 @@ export function installNavigationLinks(tool, config, { backend, page, loadResult
           add({channel:a.channel,start:timeFrames.get(m.pts[0]).seconds,end:timeFrames.get(m.pts.at(-1)).seconds,
             pts:m.pts,frame_id:m.frame_ids[0],roots:m.roots,label:m.channel,relation:m.states.join(' → '),
             support:m.scope,source_comparison_frames:m.frame_ids,sequence_id:m.id,
-            shared_point_counts:m.shared_point_counts,catalogue_addresses:m.catalogue_addresses})
+            shared_point_counts:m.shared_point_counts,
+            ...(m.catalogue_addresses ? {catalogue_addresses:m.catalogue_addresses}
+              : {catalogue_address_status:'uncomputed'})})
         }
       }
       for (const r of receipts.values()) add({ channel: 'original', start: r.seconds, end: r.seconds, pts: r.pts,
@@ -267,7 +281,11 @@ export function installNavigationLinks(tool, config, { backend, page, loadResult
           scope: 'Metadata comparison only. Identical roles or roots do not make distinct source times redundant. Unlisted roles are unassessed or unnominated.' }
       }
       rows.sort((x, y) => x.start - y.start || x.channel.localeCompare(y.channel))
-      return { ...page(rows, a), source_sha256: source, unavailable_result_refs: ignored, missing_endpoints: missing, nomination_comparison,
+      return { ...page(rows, a), source_sha256: source,
+        ...(b.manifest.analysis_status === 'uncomputed' && channels.length ? {
+          computation: b.demand?.coverage ?? (bounds === null ? 'no_source_pts' : 'disabled_or_uncomputed'),
+          computation_cache_hit: b.demand?.cache_hit ?? false,
+        } : {}), unavailable_result_refs: ignored, missing_endpoints: missing, nomination_comparison,
         scope: 'Union of existing metadata and receipts. Each unique time remains queryable. A neighbor, text hit or same root makes a route, not independent visual corroboration.' }
     })
 }

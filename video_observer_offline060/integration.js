@@ -88,6 +88,37 @@ function preview(value) {
 export function installExtensions(ctx, config, backend) {
   if (config.integration === false) return
   const proofLocks = new Map()
+
+  async function prepareExtension(name, binding, args, signal) {
+    if (binding.manifest.analysis_status !== 'uncomputed') return binding
+    const { lo, hi } = backend.selection(binding, args.start, args.end)
+    const bounds = backend.ptsRange(binding, lo, hi)
+    switch (name) {
+      case 'evidence_search':
+        return backend.prepare(binding, {
+          dimensions: args.dimension ? [args.dimension] : args.relationship ? ['D3'] : true,
+          bounds: args.nomination_pts != null ? [args.nomination_pts, args.nomination_pts] : bounds,
+        }, signal)
+      case 'change_search':
+        return backend.prepare(binding, { dimensions: args.dimension ? [args.dimension] : ['D2','D3','D4','D5'], bounds }, signal)
+      case 'evidence_graph':
+        return backend.prepare(binding, { dimensions: true }, signal)
+      case 'change_triggers':
+      case 'change_recheck':
+        // The frozen trigger collector uses catalogue-wide prior/following anchors and ordering.
+        return backend.prepare(binding, { dimensions: true, rasters: true }, signal)
+      case 'appearance_search':
+        return backend.prepare(binding, { dimensions: true, bounds, rasters: true }, signal)
+      case 'semantic_search':
+        return config.semanticAssets ? backend.prepare(binding, { dimensions: true, bounds, rasters: true }, signal) : binding
+      case 'relation_figure2':
+        if (args.incremental || args.context_pts?.length || args.regions_native?.length) return binding
+        return backend.prepare(binding, { dimensions: true, rasters: true, bounds: [args.pts, args.pts],
+          relations: config.stage18Measurement ? ['spatial','R0','R1','R3','R4'] : [] }, signal)
+      default:
+        return binding
+    }
+  }
   function tool(name, description, properties, required, execute, output) {
     ctx.tools.register({ name, description, parameters: { type: 'object', properties, required },
       output: output ?? { schema: { type: 'object', additionalProperties: true }, render: (_, value) => [{type: 'text', text: JSON.stringify(value)}] },
@@ -98,7 +129,12 @@ export function installExtensions(ctx, config, backend) {
         const receipt = { at, event: 'extension_call', tool: name, video_sha256: binding.manifest.video_sha256, task_id: binding.taskId }
         try {
           await backend.assertSource(binding)
-          const value = await execute(binding, args ?? {}, exec)
+          const prepared = await prepareExtension(name, binding, args ?? {}, exec.signal)
+          const value = await execute(prepared, args ?? {}, exec)
+          if (prepared.demand && value.computation == null) {
+            value.computation = prepared.demand.coverage
+            value.computation_cache_hit = prepared.demand.cache_hit
+          }
           if (!output && name !== 'evidence_detail' && name !== 'evidence_reference') {
             const kind = name === 'frame_ocr' && value.status === 'completed' ? 'ocr'
               : name === 'video_text_search' && value.status === 'completed' ? value.channel : 'computed'
@@ -181,6 +217,12 @@ export function installExtensions(ctx, config, backend) {
             candidate_coordinate_scope:scoped.coordinate_scope,
             candidate_boundary:'Scoped proposals and validated fit support. Query originals to assess correspondence or semantic value.'}
         }
+        if (b.demand?.receipt.relations && !a.incremental && !a.regions_native?.length && !a.context_pts?.length) {
+          return {status: 'no_catalogue_nomination', pts: a.pts, time_base: b.manifest.time_base,
+            candidate_regions: b.relationEvidence.domains_by_pts[a.pts] ?? [],
+            candidate_relationships: b.relationEvidence.per_pts[a.pts] ?? [],
+            next_tool: 'delivery_request', automatic_attachments: 0}
+        }
         const seen = backend.evidence(await b.ledger.read(), b.manifest.video_sha256)
         const original = seen.find((r) => r.pts === a.pts)
         if (!original) return { status: 'original_required', next_tool: 'delivery_request', suggested_arguments: { pts: [a.pts], reason: 'Read this exact source frame for a local relation graph.' }, scope: 'Incremental graph material must already have an original receipt.' }
@@ -259,7 +301,9 @@ export function installExtensions(ctx, config, backend) {
         const sampled = b.manifest.pool.find(row => row.pts === a.nomination_pts)
         const target = b.catalog.frames.find(row => row.pts === a.nomination_pts)
         if (!target) {
-          return {status: sampled ? 'sampled_without_nomination' : 'outside_sampled_pool', pts:a.nomination_pts,
+          return {status: !b.demand && b.manifest.analysis_status === 'uncomputed'
+            ? b.manifest.disabled_dimensions.includes(a.dimension) ? 'disabled' : 'uncomputed_or_outside_source'
+            : sampled ? 'sampled_without_nomination' : 'outside_sampled_pool', pts:a.nomination_pts,
             metadata_only:true, next_tool:'source_resample',
             scope:'No stored nomination at this address. Check original source time or request a legal original directly.'}
         }

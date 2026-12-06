@@ -257,6 +257,14 @@ def _inputs(req):
 def _inventory(req, manifest):
     _ensure_importable("evidenweft_runtime", req.get("evidenweftPath"), "EVIDENWEFT_PATH", "EvidenWeft")
     from evidenweft_runtime.resampling import native_inventory
+    if req.get("clock_path"):
+        from evidenweft_runtime.resampling import demand_inventory
+        return demand_inventory(
+            req["video"], _source_binding(req, manifest), runtime_root=PLUGIN_ROOT,
+            cache_dir=req["demand_cache_dir"], bounds_pts=req.get("native_bounds_pts"),
+            dimensions=req["native_dimensions"], disabled_dimensions=manifest.get("disabled_dimensions", ()),
+            cache_only=req.get("cache_only", False),
+        )
     native, reused = native_inventory(
         req.get("video") or manifest["video_path"], runtime_root=PLUGIN_ROOT,
         disabled_dimensions=manifest.get("disabled_dimensions", ()),
@@ -295,6 +303,11 @@ def _compute_live_weights(req, form):
         return {}, {}, {}, {}, None
     requested = [attr for attr in form.weights_for if attr in (*DIMENSIONS, *COMPOUND_WEIGHTS)]
     show_frequency = req.get("include_inventory_frequency", False)
+    if show_frequency and req.get("clock_path"):
+        if not requested:
+            return {}, {}, {}, {"inventory_status": "uncomputed", "nomination_frequency": None,
+                                "relation_inventory_counts": None}, None
+        show_frequency = False
     frequencies = {}
     if show_frequency:
         sampled = len({r["pts"] for r in manifest["pool"]})
@@ -304,7 +317,18 @@ def _compute_live_weights(req, form):
     routes = _route_counts(req, manifest) if show_frequency else {}
     if not requested:
         return {}, {}, {}, {"nomination_frequency": frequencies, "relation_inventory_counts": routes}, None
+    chosen = req.get("weight_carrier")
+    if req.get("clock_path"):
+        if not chosen or not req.get("weight_catalogue_ready"):
+            return {}, {}, {}, {"weight_status": "uncomputed", "measurement_tool": "requirement_query",
+                                "measurement_arguments": {"measure_weights": True,
+                                                          "weight_carrier": chosen or "D2"}}, None
+        req = req | {"native_dimensions": sorted({part for key in requested for part in key.split("_") if part in DIMENSIONS}),
+                     "native_bounds_pts": req.get("weight_bounds_pts"), "cache_only": not req.get("measure_weights")}
+        carriers = {chosen: carriers[chosen]}
     inventory, reused = _inventory(req, manifest)
+    if req.get("clock_path") and reused["windows_uncomputed"]:
+        return {}, {}, {}, {"weight_status": "uncomputed", "missing_windows": reused["windows_uncomputed"]}, reused
     from evidenweft_runtime.resampling import attribute_cells
     all_cells = attribute_cells(inventory, carriers, requested, bounds_pts=req.get("weight_bounds_pts"),
                                 roi=req.get("weight_roi"), include_evidence=req.get("include_evidence", False))
@@ -316,7 +340,7 @@ def _compute_live_weights(req, form):
         report = {"nomination_frequency": frequencies, "relation_inventory_counts": routes}
     else:
         report = {}
-    profiles = {"catalog_search": "catalogue"}
+    profiles = {"catalog_search": "catalogue"} if "catalogue" in summary else {}
     if chosen is not None:
         profiles["context_resample"] = chosen
     live = {profile: summary[carrier] for profile,carrier in profiles.items()}
@@ -325,9 +349,79 @@ def _compute_live_weights(req, form):
     return live, details, summary, report, reused
 
 
+def _source_binding(req, manifest):
+    if not req.get("clock_path"):
+        return None
+    packet = _read_json(req["clock_path"])
+    stream = packet["stream"]
+    if (stream["sha256"], stream["time_base"]) != (manifest["video_sha256"], manifest["time_base"]):
+        raise ValueError("Source clock binding mismatch")
+    return stream, packet["clock"]
+
+
+def _bind_source(req):
+    from evidenweft_runtime.demand import bind_source, write_json
+
+    video = Path(req["video"]).resolve()
+    out = Path(req["out"])
+    stream, clock, pool = bind_source(video)
+    if stream["sha256"] != req["expected_sha"]:
+        raise ValueError("Source changed during binding")
+    source = dict(stream, probe=stream, path=str(video), time_basis="source_pts_seconds",
+                  sampled_frame_count=len(clock))
+    write_json(out / "clock.json", {"stream": stream, "clock": clock})
+    write_json(out / "catalog.json", {"source": source, "frames": [], "frame_count": 0})
+    write_json(out / "wave.json", {"points": [], "cues": [], "unknown_intervals": []})
+    write_json(out / "manifest.json", {
+        "video_sha256": stream["sha256"], "video_path": str(video), "bytes": video.stat().st_size,
+        "probe": stream, "time_base": stream["time_base"], "start": stream["start"], "end": stream["end"],
+        "duration_seconds": stream["end"] - stream["start"], "source_frame_count": len(clock),
+        "sampled_frame_count": len(clock), "catalog_frame_count": 0, "nomination_counts": {},
+        "pool": pool, "catalog_path": str(out / "catalog.json"), "wave_path": str(out / "wave.json"),
+        "runtime_key": req["runtime_key"], "disabled_dimensions": req["disabled_dimensions"],
+        "enabled_relations": req["enabled_relations"], "sampling": {"kind": "all_real_pts", "fps": None},
+        "analysis_status": "uncomputed",
+    })
+    return {"ok": True}
+
+
+def _demand_compute(req):
+    from evidenweft_runtime import compute_relations
+    from evidenweft_runtime.demand import write_json
+    from evidenweft_runtime.indexing import index_demand_source
+
+    source = _read_json(req["manifest_path"])
+    binding = _source_binding(req, source)
+    out = Path(req["out"])
+    out.mkdir(parents=True, exist_ok=True)
+    storage = Path(req["demand_cache_dir"])
+    result = {}
+    if req.get("dimensions") or req.get("wave"):
+        result["catalogue"] = index_demand_source(
+            req["video"], out, runtime_root=PLUGIN_ROOT, source_binding=binding,
+            dimensions=req["dimensions"], bounds_pts=req.get("bounds_pts"), cache_dir=storage,
+            include_wave=req.get("wave", False), keep_analysis=req.get("analysis_rasters", False),
+        )
+    else:
+        write_json(out / "manifest.json", source)
+    if req.get("relations"):
+        result["relations"] = compute_relations(
+            req["video"], out, runtime_root=PLUGIN_ROOT, enabled=req["relations"], source_binding=binding,
+            bounds_pts=req.get("bounds_pts"), root_cache=storage / "relation",
+            enabled_evolution_arms=tuple(d for d in source["enabled_relations"] if d in ("R3", "R4")),
+            include_catalogue_addresses="E" in req["relations"] and bool(req.get("dimensions")),
+        )
+    write_json(out / "complete.json", result)
+    return {"ok": True}
+
+
 def handle_operation(operation: str, req: dict) -> dict:
     if operation == "runtime_identity":
         return _runtime_identity(req)
+
+    if operation in ("bind_source", "demand_compute"):
+        _ensure_importable("evidenweft_runtime", req.get("evidenweftPath"), "EVIDENWEFT_PATH", "EvidenWeft")
+        return _bind_source(req) if operation == "bind_source" else _demand_compute(req)
 
     if operation == "index_full":
         _ensure_importable("evidenweft_runtime", req.get("evidenweftPath"), "EVIDENWEFT_PATH", "EvidenWeft")
@@ -390,9 +484,14 @@ def handle_operation(operation: str, req: dict) -> dict:
         max_centers = int(req.get("max_centers", 2))
         if not 1 <= max_centers <= 8:
             raise ValueError("max_centers must be between 1 and 8")
+        req = req | {"native_dimensions": [dim], "native_bounds_pts": req.get("bounds_pts")}
         inventory, reused = _inventory(req, manifest)
-        points = inventory["points"]
-        pools = {"D6": list(inventory["nominations"]["D6"]), "T": time_pool(inventory["clock"])}
+        points = {p: row for p, row in inventory["points"].items() if row}
+        if req.get("clock_path"):
+            d6 = _inputs(req)[2]["D6"]
+        else:
+            d6 = inventory["nominations"]["D6"]
+        pools = {"D6": d6, "T": time_pool(inventory["clock"])}
         bounds = req.get("bounds_pts")
         if bounds is not None:
             if len(bounds) != 2 or int(bounds[0]) >= int(bounds[1]):
@@ -436,19 +535,24 @@ def handle_operation(operation: str, req: dict) -> dict:
 
         manifest, catalogue, carriers = _inputs(req)
         mode = req.get("mode", "C")
-        if manifest and mode == "A":
+        if manifest and req.get("clock_path") and mode in ("A", "C"):
+            stream, clock = _source_binding(req, manifest)
+            inventory, reused = {"stream": stream, "clock": clock, "points": {r["pts"]: {} for r in clock}}, None
+        elif manifest and mode == "A":
             stream = {"sha256": manifest["video_sha256"], "time_base": manifest["time_base"],
                       "width": manifest["probe"]["width"], "height": manifest["probe"]["height"]}
             clock = manifest["pool"]
             if manifest["sampled_frame_count"] != manifest["source_frame_count"]:
                 from evidenweft_runtime import probe_source
-                stream, clock = probe_source(req["video"])
+                stream, clock = bound if bound else probe_source(req["video"])
                 if stream["sha256"] != manifest["video_sha256"]:
                     raise ValueError("Source clock and catalogue binding changed")
             inventory = {"stream": stream, "points": {int(p["pts"]): {} for p in clock}}
             reused = None
         elif manifest:
-            inventory, reused = _inventory(req, manifest)
+            bounds = req.get("bounds_pts") or (req.get("previous_result") or {}).get("bounds_pts")
+            inventory, reused = _inventory(req | {"native_dimensions": [req.get("target_dimension", "D3")],
+                                                  "native_bounds_pts": bounds}, manifest)
         else:
             inventory, reused = None, None
         res = resample_with_context(
@@ -458,6 +562,7 @@ def handle_operation(operation: str, req: dict) -> dict:
             previous_result=req.get("previous_result"), mode=mode, roi=req.get("roi"),
             inventory=inventory, nominations=carriers or None,
             disabled_dimensions=manifest.get("disabled_dimensions", ()) if manifest else (),
+            demand_cache_dir=req.get("demand_cache_dir"),
         )
         if manifest and mode == "A":
             d = req.get("target_dimension", "D3")
@@ -476,17 +581,19 @@ def handle_operation(operation: str, req: dict) -> dict:
         _ensure_importable("evidenweft_runtime", req.get("evidenweftPath"), "EVIDENWEFT_PATH", "EvidenWeft")
         from evidenweft_runtime import low_level_scan, plan_dacf_gap, probe_source, refine_amr_scope
 
+        manifest = _read_json(req["manifest_path"]) if req.get("manifest_path") else None
+        bound = _source_binding(req, manifest) if manifest else None
         result = {
             "amr": refine_amr_scope(
                 req["video"],
                 req["bounds_pts"],
                 roi=req.get("roi"),
                 scope_id=req.get("scope_id", "amr-scope"),
-                level=req.get("level", "time"),
+                level=req.get("level", "time"), source_binding=bound,
             )
         }
         if req.get("include_dacf_advisory") and req.get("manifest_path") and Path(req["manifest_path"]).is_file():
-            stream, clock = probe_source(req["video"])
+            stream, clock = bound if bound else probe_source(req["video"])
             scan_doc = low_level_scan(req["video"], stream, clock)
             result["dacf_advisory"] = plan_dacf_gap(_read_json(req["manifest_path"]), scan_doc)
         return result
@@ -498,6 +605,8 @@ def handle_operation(operation: str, req: dict) -> dict:
         catalog = _build_ic01_catalog(pl, disabled=req.get("disabled_dimensions", ()),
                                       enabled_relations=req.get("enabled_relations"))
         form = pl.RequirementForm.from_dict(req.get("form", {}), valid_attributes=catalog.names, valid_weight_keys=COMPOUND_WEIGHTS)
+        if operation == "requirement_expand" and req.get("clock_path"):
+            req = req | {"measure_weights": False}
         live_weights, live_evidence, matrix, inventory_stats, reused = (
             _compute_live_weights(req, form) if req.get("include_live_weights", True) else ({}, {}, {}, {}, None)
         )

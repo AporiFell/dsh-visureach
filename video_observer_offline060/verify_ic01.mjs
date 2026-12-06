@@ -144,7 +144,7 @@ await assert.rejects(dynHost.call(agentA, 'evidence_views', { view: 'combined' }
 
 // Step 1: Open video & record observation goal directly (PrediLoom NOT mandatory!)
 const attach0 = attachments.length
-const opened = await dynHost.call(agentA, 'video_open', { path: videoPath })
+const opened = await dynHost.call(agentA, 'video_open', { path: videoPath, analysis: 'full' })
 assert.equal(opened.video_sha256, videoSha)
 assert.equal(opened.source_frames, 18)
 assert.equal(opened.sampled_frames, 18)
@@ -398,13 +398,13 @@ assert.equal(routesAmr.amr_node.id, tChild.id)
 assert.ok(Array.isArray(routesAmr.known_calculation_refs))
 
 // Cross-scope isolation: agentB must not see agentA's persisted AMR nodes!
-await dynHost.call(agentB, 'video_open', { path: videoPath })
+await dynHost.call(agentB, 'video_open', { path: videoPath, analysis: 'full' })
 await dynHost.call(agentB, 'observer_guide', { capability: 'scope_refinement' })
 await assert.rejects(dynHost.call(agentB, 'amr_query', { node_id: tChild.id }), /UNKNOWN_NODE/)
 
 // Persistence & replay: a fresh session for the same agent id restores SQLite tree and hits cache!
 const agentARestart = dynHost.makeAgent('e2e-agent-A')
-await dynHost.call(agentARestart, 'video_open', { path: videoPath })
+await dynHost.call(agentARestart, 'video_open', { path: videoPath, analysis: 'full' })
 await dynHost.call(agentARestart, 'observer_guide', { capability: 'scope_refinement' })
 const amrReplay = await dynHost.call(agentARestart, 'amr_refine', {
   node_id: 'source',
@@ -462,7 +462,7 @@ applyIc01(staticHost.ctx, {
 })
 const staticAgent = staticHost.makeAgent('static-fallback')
 assert.equal(staticHost.visible(staticAgent).size, 40, 'Static fallback must register all 40 IC-01 tools upfront')
-const reopened = await staticHost.call(staticAgent, 'video_open', { path: videoPath })
+const reopened = await staticHost.call(staticAgent, 'video_open', { path: videoPath, analysis: 'full' })
 assert.equal(reopened.reused_index, true, 'Reopening same video with same params must reuse cache')
 const [conc1, conc2] = await Promise.all([
   staticHost.call(staticAgent, 'amr_refine', { node_id: 'source', mode: 'time', reason: 'Concurrent dedupe & memory fallback check 1' }),
@@ -481,7 +481,7 @@ applyIc01(noD1Host.ctx, {
   disabledDimensions: ['D1'],
 })
 const noD1Agent = noD1Host.makeAgent('no-d1')
-const openedNoD1 = await noD1Host.call(noD1Agent, 'video_open', { path: videoPath })
+const openedNoD1 = await noD1Host.call(noD1Agent, 'video_open', { path: videoPath, analysis: 'full' })
 assert.ok(!openedNoD1.nominations_by_dimension.includes('D1:'))
 
 // 4. Verify mcp_stdio.js JSON-RPC initialize + tools/list + requirement_query over stdin/stdout!

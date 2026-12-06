@@ -9,6 +9,7 @@
  * All metadata/query/scope tools deliver ZERO images. Original frames are still
  * accessed solely via delivery_request / source_resample.
  */
+import { demandSource } from './demand.js'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -53,25 +54,27 @@ function session(exec) {
 }
 export const ic01ScopeId = (exec) => session(exec).id
 
-export function installIc01Tools(tool, config, { bindingFor, assertSource, amr = null, runPython }) {
-  async function source(exec) {
+export function installIc01Tools(tool, config, { bindingFor, assertSource, prepare, amr = null, runPython }) {
+  async function source(exec, prepared) {
     let b
     try {
-      b = bindingFor(exec)
+      b = prepared ?? bindingFor(exec)
     } catch {
       return {data_version: 'unbound'}
     }
     await assertSource(b)
-    const root = dirname(b.manifest.catalog_path)
+    const base = bindingFor(exec)
+    const root = dirname(base.manifest.catalog_path)
     return {
       video: b.manifest.video_path,
-      manifest_path: join(root, 'manifest.json'),
+      ...demandSource(base),
+      manifest_path: b.demand?.manifest_path ?? join(root, 'manifest.json'),
       catalog_path: b.manifest.catalog_path,
-      routes_path: join(root, 'routes.json'),
+      routes_path: b.demand?.routes_path ?? join(root, 'routes.json'),
       data_version: `${b.manifest.video_sha256}-${b.manifest.runtime_key ?? 'classic'}`,
       runtime_key: b.manifest.runtime_key,
       disabled_dimensions: b.manifest.disabled_dimensions ?? [],
-      enabled_relations: b.relationEvidence?.enabled ?? [],
+      enabled_relations: base.manifest.enabled_relations ?? b.relationEvidence?.enabled ?? [],
     }
   }
   function form(args) {
@@ -96,6 +99,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
       sort_by_priority: {type: 'boolean'},
       suggest_questions: {type: 'boolean'},
       include_live_weights: {type: 'boolean'},
+      measure_weights: {type: 'boolean', description: 'Explicitly measure requested attribute predicates on one concrete weight_carrier. Otherwise use existing measurements or report unknown.'},
       include_inventory_frequency: {type: 'boolean', description: 'Separate catalog and relation counts by unit.'},
       weight_carrier: {type: 'string', enum: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6']},
       weight_bounds_pts: {type: 'array', items: {type: 'integer'}},
@@ -104,11 +108,20 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
     [],
     async (exec, args = {}) => {
       const state = session(exec)
-      const binding = await source(exec)
+      let binding = await source(exec)
+      if (binding.clock_path && args.include_live_weights !== false && args.weights_for?.length && (args.measure_weights || args.weight_carrier)) {
+        if (!args.weight_carrier) throw new Error('Select a concrete weight_carrier to measure weights.')
+        const b = bindingFor(exec)
+        if (b.manifest.disabled_dimensions.includes(args.weight_carrier)) throw new Error('The requested weight carrier is disabled.')
+        const scoped = await prepare(b, {dimensions: [args.weight_carrier], bounds: args.weight_bounds_pts,
+          lookupOnly: !args.measure_weights}, exec.signal)
+        binding = { ...(await source(exec, scoped)), weight_catalogue_ready: Boolean(scoped.demand) }
+      }
       const request = {...binding, form: form(args), mode: args.mode ?? 'progressive',
         scope_id: state.id, sort_by_priority: Boolean(args.sort_by_priority),
         suggest_questions: Boolean(args.suggest_questions), include_live_weights: args.include_live_weights !== false,
         include_inventory_frequency: args.include_inventory_frequency === true,
+        measure_weights: args.measure_weights === true,
         weight_carrier: args.weight_carrier, weight_bounds_pts: args.weight_bounds_pts, weight_roi: args.weight_roi}
       const reply = await runBridge(runPython, config, 'requirement_query', request, exec.signal)
       for (const option of reply.compatible ?? []) {
@@ -138,7 +151,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
         throw new Error('The original form is bound to this handle. Submit new criteria through requirement_query.')
       }
       const reply = await runBridge(runPython, config, 'requirement_expand', {
-        ...entry.request, ...binding, handle: entry.internal, include_evidence: Boolean(args.include_evidence),
+        ...entry.request, video: binding.video, handle: entry.internal, include_evidence: Boolean(args.include_evidence),
       }, exec.signal)
       if (reply.evidence && Object.keys(reply.evidence).length) {
         const b = bindingFor(exec)
@@ -183,7 +196,17 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
     async (exec, args = {}) => {
       const b = bindingFor(exec)
       await assertSource(b)
-      const binding = await source(exec)
+      const view = args.view ?? 'all'
+      const bounds = [args.start_pts ?? b.manifest.pool[0].pts, args.end_pts ?? b.manifest.pool.at(-1).pts]
+      const order = args.strategy && args.strategy !== 'default'
+      const relations = ['all', 'combined'].includes(view) || args.strategy === 'cr05'
+        ? ['R0','R1','R3','R4','E','spatial'] : view === 'spatial' ? ['spatial']
+          : view === 'endpoints' ? ['R0','R1','R3','R4']
+            : view === 'evolution_orders' || args.strategy === 'cr05_evolution_orders' ? ['E'] : []
+      const dimensions = order && args.strategy !== 'cr05_evolution_orders' ? true
+        : ['endpoints','evolution_orders'].includes(view) ? false : args.dimension ? [args.dimension] : true
+      const scoped = await prepare(b, {dimensions, relations, bounds: order ? undefined : bounds}, exec.signal)
+      const binding = await source(exec, scoped)
       const full = await runBridge(runPython, config, 'views', {
         ...binding, view: args.view ?? 'all', dimension: args.dimension,
         start_pts: args.start_pts, end_pts: args.end_pts, root: args.root, strategy: args.strategy,
@@ -201,6 +224,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
       const {views, data, cr05_orders, cr05_evolution_orders, ordered_pts, ...metadata} = full
       return {
         ...metadata,
+        ...(scoped.demand ? {computation: scoped.demand.coverage, computation_cache_hit: scoped.demand.cache_hit} : {}),
         result_ref,
         ...(ordered_pts ? { ordered_pts_count: ordered_pts.length, ordered_pts: ordered_pts.slice(0, 32) } : {}),
         ...(cr05_orders ? { cr05_orders: summary(cr05_orders) } : {}),
@@ -226,7 +250,8 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
     async (exec, args = {}) => {
       const b = bindingFor(exec)
       await assertSource(b)
-      const binding = await source(exec)
+      const scoped = await prepare(b, {dimensions: ['D6'], bounds: args.bounds_pts}, exec.signal)
+      const binding = await source(exec, scoped)
       const full = await runBridge(runPython, config, 'reference_sample', {
         ...binding,
         dimension: args.dimension ?? 'D2',
@@ -267,7 +292,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
     ['target_dimension'],
     async (exec, args = {}) => {
       const b = bindingFor(exec)
-      const binding = await source(exec)
+      let binding = await source(exec)
       if (args.previous_result != null) throw new Error('Use previous_result_ref; an inline snapshot cannot bind a new calculation.')
       let previous
       if (args.previous_result_ref) {
@@ -278,6 +303,11 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
         }
         previous = {source_sha256: stored.data.source_sha256, time_base: stored.data.time_base,
           positive_pts: stored.data.positive_pts, bounds_pts: stored.data.bounds_pts, roi: stored.data.roi}
+      }
+      const dimensions = [args.source_dimension, (args.mode === 'A' ? args.target_dimension : undefined)].filter(Boolean)
+      if (dimensions.length) {
+        const scoped = await prepare(b, {dimensions, bounds: args.bounds_pts ?? previous?.bounds_pts}, exec.signal)
+        binding = await source(exec, scoped)
       }
       const res = await runBridge(runPython, config, 'resample', {
         ...binding, mode: args.mode ?? 'C', context_pts: args.context_pts, bounds_pts: args.bounds_pts,
@@ -313,7 +343,8 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
     ['bounds_pts'],
     async (exec, args = {}) => {
       const b = bindingFor(exec)
-      const binding = await source(exec)
+      const scoped = args.include_dacf_advisory ? await prepare(b, {dimensions: true}, exec.signal) : b
+      const binding = await source(exec, scoped)
       const res = await runBridge(
         runPython,
         config,
@@ -325,7 +356,6 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, amr =
           level: args.level ?? 'time',
           scope_id: args.scope_id ?? 'amr-scope',
           include_dacf_advisory: Boolean(args.include_dacf_advisory),
-          manifest_path: join(dirname(b.manifest.catalog_path), 'manifest.json'),
         },
         exec.signal,
       )

@@ -18,6 +18,7 @@ import { createReadStream, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ptsRange, resolveDemand } from './demand.js'
 import { installExtensions } from './integration.js'
 import { ic01ScopeId, installIc01Tools, runBridge } from './ic01_tools.js'
 import { createAmrRuntime } from './amr_runtime.js'
@@ -342,7 +343,7 @@ function catalogIndex(catalog) {
   return byFrame
 }
 
-async function indexVideo(config, videoPath, signal) {
+async function indexVideo(config, videoPath, signal, analysisMode) {
   const absolute = resolve(videoPath)
   const info = await stat(absolute).catch(() => undefined)
   if (info === undefined || !info.isFile()) throw new Error(`not a regular file: ${absolute}`)
@@ -387,8 +388,9 @@ async function indexVideo(config, videoPath, signal) {
   const off = [...new Set(config.disabledDimensions ?? [])].sort()
   if (off.some((x) => !/^D[1-6]$/.test(x))) throw new Error('disabledDimensions must be drawn from D1 through D6')
   const isIc01Full = config.ic01 === true && config.fullSourceIndex !== false
+  const demand = isIc01Full && analysisMode !== 'full' && config.demandDriven !== false
   const computeRelations = config.computeRelations !== false
-  const enabledRelations = computeRelations ? [...new Set(config.enabledRelations ?? ['R0', 'R3', 'R4', 'E', 'spatial'])].sort() : []
+  const enabledRelations = computeRelations ? [...new Set(config.enabledRelations ?? ['R0', 'R1', 'R3', 'R4', 'E', 'spatial'])].sort() : []
   const identity = isIc01Full ? await runBridge(
     (argv, s) => run(resolvePython(config), argv, s, HERE, config.ffmpegPath),
     config, 'runtime_identity', {decoder: config.ffmpegPath || 'PATH'}, signal,
@@ -396,7 +398,7 @@ async function indexVideo(config, videoPath, signal) {
   const runtimeKey = identity ? createHash('sha256').update(JSON.stringify([identity.runtime_key, fps, analysis, off, enabledRelations,
     config.experimentCondition === 'A' ? 'time' : 'evidence'])).digest('hex') : null
   const folder = isIc01Full
-    ? join(root, CACHE_VERSION, `${digest}-ic01-${runtimeKey}`)
+    ? join(root, CACHE_VERSION, `${digest}-${demand ? "source" : "ic01"}-${runtimeKey}`)
     : join(root, CACHE_VERSION, `${digest}-fps${fps}${limit > 0 ? `-cap${limit}` : ''}${analysis ? '-analysis' : ''}${off.length ? '-off' + off.join('') : ''}`)
   const manifestPath = join(folder, 'manifest.json')
   const load = async () => {
@@ -417,7 +419,13 @@ async function indexVideo(config, videoPath, signal) {
     const stage = `${folder}-checkpoint`
     await mkdir(stage, { recursive: true })
     try {
-      if (isIc01Full) {
+      if (demand) {
+        await runBridge(
+          (argv, s) => run(resolvePython(config), argv, s, HERE, config.ffmpegPath),
+          config, 'bind_source', { video: absolute, out: stage, expected_sha: digest,
+            runtime_key: runtimeKey, disabled_dimensions: off, enabled_relations: enabledRelations }, signal,
+        )
+      } else if (isIc01Full) {
         await runBridge(
           (argv, s) => run(resolvePython(config), argv, s, HERE, config.ffmpegPath),
           config,
@@ -564,6 +572,10 @@ function ffprobeFor(config) {
 /** Every source frame time, so a requested second maps to one exact frame. */
 async function sourceTimeline(binding, config, signal) {
   if (binding.timeline !== undefined) return binding.timeline
+  if (binding.manifest.analysis_status === 'uncomputed') {
+    binding.timeline = binding.manifest.pool.map(row => ({index: row.source_frame, pts: row.pts, seconds: row.seconds}))
+    return binding.timeline
+  }
   // ffprobe sits beside ffmpeg; derive it from the configured ffmpeg path so the
   // plugin exposes one binary setting rather than two.
   const ffprobe = ffprobeFor(config)
@@ -754,8 +766,13 @@ export function apply(ctx, config = {}) {
     mkdir(folder, { recursive: true }).then(() => writeFile(join(folder, `${randomUUID()}.json`), JSON.stringify(marker), { flag: 'wx' })).catch(() => undefined)
     return () => {}
   })
+  const bridge = (operation, payload, signal) => runBridge(
+    (argv, s) => run(resolvePython(config), argv, s, HERE, config.ffmpegPath), config, operation, payload, signal,
+  )
+  const prepare = (binding, plan, signal) => resolveDemand(binding, { ...plan, verify: assertSource },
+    { config, signal, bridge, catalogIndex })
   installExtensions({tools:{register}}, config, {
-    bindingFor, selection, assertSource, evidence: listEvidence,
+    bindingFor, selection, assertSource, evidence: listEvidence, prepare, ptsRange,
     imageArraySchema, imageBlock, attach: (bytes, name) => attachPng(ctx, bytes, name),
     assertImageRoute: (exec) => assertImageCapableRoute(ctx, exec),
     ffprobe: ffprobeFor(config), ffmpeg: config.ffmpegPath || 'ffmpeg',
@@ -786,6 +803,7 @@ export function apply(ctx, config = {}) {
       {
         bindingFor,
         assertSource,
+        prepare,
         amr,
         runPython: (argv, signal) => run(resolvePython(config), argv, signal, HERE, config.ffmpegPath),
       },
@@ -806,9 +824,8 @@ export function apply(ctx, config = {}) {
   register({
     name: 'video_open',
     description:
-      'Index a local video into a reusable keyframe catalogue and bind it to this session. '
-      + 'Re-opening the same file reuses the cached index. Later frame arguments must use the '
-      + 'frame_id or pts values that this session catalogue tools returned.',
+      'Bind a local video and its exact source clock. Original frame access and time navigation are available immediately. '
+      + 'Visual measurements run when requested. Use analysis=full only for explicit full analysis.',
     parameters: {
       type: 'object',
       properties: {
@@ -816,6 +833,7 @@ export function apply(ctx, config = {}) {
           type: 'string',
           description: 'Absolute path to a local video file that ffmpeg can decode.',
         },
+        analysis: { type: 'string', enum: ['source', 'full'], description: 'Default source binding, or explicit full analysis.' },
       },
       required: ['path'],
     },
@@ -834,17 +852,21 @@ export function apply(ctx, config = {}) {
           reused_index: { type: 'boolean' },
           sampling: { type: 'string' },
           nominations_by_dimension: { type: 'string' },
+          visual_computation: { type: 'string' },
         },
         required: ['video_sha256', 'duration_seconds', 'width', 'height', 'catalog_frames'],
       },
       render: (_args, value) => [{
         type: 'text',
         text: `Video bound: ${value.duration_seconds}s, ${value.width}x${value.height}, `
-          + `${value.source_frames} source frames, ${value.catalog_frames} catalogued keyframes `
+          + (value.visual_computation === 'uncomputed'
+            ? `${value.source_frames} exact source frames available. Visual measurements are uncomputed. `
+            : `${value.source_frames} source frames, ${value.catalog_frames} catalogued keyframes. `)
+          + `Clock pool has `
           + `from ${value.sampled_frames} sampled at ${value.sampling}. `
-          + `Nominations ${value.nominations_by_dimension}. `
+          + (value.nominations_by_dimension ? `Nominations ${value.nominations_by_dimension}. ` : '')
           + `Times are source PTS seconds (time_base ${value.time_base}). `
-          + `${value.reused_index ? 'Reused the cached index.' : 'Built a new index.'}`
+          + `${value.reused_index ? 'Reused the cached binding.' : 'Created a new binding.'}`
           + (config.guide === false ? '' : `\n${OVERVIEW}`),
       }],
     },
@@ -852,7 +874,7 @@ export function apply(ctx, config = {}) {
       if (typeof args?.path !== 'string' || args.path.trim().length === 0) {
         throw new Error('path must be a non-empty string')
       }
-      const { manifest, catalog, wave, evidence, reused } = await indexVideo(config, args.path, exec.signal)
+      const { manifest, catalog, wave, evidence, reused } = await indexVideo(config, args.path, exec.signal, args.analysis)
       const agentId = exec.agent?.id
       const root = cacheRoot(config)
       const legacy = ledger(root, agentId)
@@ -904,7 +926,8 @@ export function apply(ctx, config = {}) {
           + (manifest.sampling.downgrade === null || manifest.sampling.downgrade === undefined
             ? ', full density'
             : `, DOWNGRADED: ${manifest.sampling.downgrade}`),
-        ...(config.experimentCondition === 'A' ? {} : {nominations_by_dimension: counts.length === 0 ? 'none' : counts}),
+        visual_computation: manifest.analysis_status ?? 'computed',
+        ...(config.experimentCondition === 'A' || manifest.analysis_status === 'uncomputed' ? {} : {nominations_by_dimension: counts.length === 0 ? 'none' : counts}),
       }
     },
   })
@@ -961,16 +984,19 @@ export function apply(ctx, config = {}) {
       }],
     },
     async execute(args, exec) {
-      const binding = bindingFor(exec)
+      let binding = bindingFor(exec)
       const { lo, hi, clamped } = selection(binding, args?.start, args?.end)
       const timeOnly = config.experimentCondition === 'A'
       const dimension = timeOnly ? undefined : args?.dimension
       const mode = args?.mode ?? 'overview'
+      const lazy = binding.manifest.analysis_status === 'uncomputed'
+      const bounds = lazy ? ptsRange(binding, lo, hi) : undefined
+      if (lazy && dimension) binding = await prepare(binding, { dimensions: [dimension], bounds }, exec.signal)
       const pageSize = Math.max(1, Math.min(30, args?.page_size ?? 12))
       const offset = Math.max(0, args?.cursor ?? 0)
 
       const inRange = binding.manifest.pool.filter(
-        (row) => row.seconds >= lo && row.seconds <= hi && (!config.stage18CatalogueOnly || row.in_catalog),
+        (row) => row.seconds >= lo && row.seconds <= hi && (lazy && !dimension || !config.stage18CatalogueOnly || row.in_catalog),
       )
       const rows = dimension === undefined
         ? inRange
@@ -999,7 +1025,7 @@ export function apply(ctx, config = {}) {
         const where = `${item.seconds}s pts=${item.pts} source_frame=${item.source_frame}`
         const what = item.in_catalog
           ? `[${item.dimensions.join(',')}] ${item.roles.slice(0, 3).join(' ')}`
-          : 'sampled, not nominated'
+          : lazy ? 'visual nomination uncomputed' : 'sampled, not nominated'
         return timeOnly ? `${item.frame_id} | ${where}` : `${item.frame_id} | ${where} | ${what}`
       })
       const version = await metadataVersion(binding)
@@ -1010,6 +1036,8 @@ export function apply(ctx, config = {}) {
         ...(nextCursor === undefined ? {} : { next_cursor: nextCursor }),
         frames: lines.length === 0 ? '(no frames in this range)' : lines.join('\n'),
         source_version: version,
+        ...(lazy ? { visual_computation: binding.demand?.coverage ?? (bounds === null ? 'no_source_pts'
+          : dimension && binding.manifest.disabled_dimensions.includes(dimension) ? 'disabled' : 'uncomputed') } : {}),
         note: `${JSON.stringify(version)} Metadata only. Nomination dimensions and roles are local image measurements, `
           + 'not object identities, events or causes.',
       }
@@ -1067,7 +1095,7 @@ export function apply(ctx, config = {}) {
       }],
     },
     async execute(args, exec) {
-      const binding = bindingFor(exec)
+      const binding = await prepare(bindingFor(exec), { dimensions: true, wave: true }, exec.signal)
       const { lo, hi } = selection(binding, args?.start, args?.end)
       const signal = args?.signal ?? 'all'
       const pageSize = Math.max(1, Math.min(30, args?.page_size ?? 12))
@@ -1268,8 +1296,8 @@ export function apply(ctx, config = {}) {
           properties: {
             range: { type: 'string' },
             goal: { type: 'string' },
-            scanned: { type: 'integer' },
-            nominated: { type: 'integer' },
+            scanned: { type: ['integer', 'null'] },
+            nominated: { type: ['integer', 'null'] },
             watched: { type: 'integer' },
             watched_detail: { type: 'string' },
             note: { type: 'string' },
@@ -1278,8 +1306,8 @@ export function apply(ctx, config = {}) {
         },
         render: (_args, value) => [{
           type: 'text',
-          text: `${value.range}: background scanned ${value.scanned}, catalogue nominated `
-            + `${value.nominated}, this agent watched ${value.watched}.\n`
+          text: `${value.range}: visual scan ${value.scanned ?? 'uncomputed'}, catalogue nominations `
+            + `${value.nominated ?? 'uncomputed'}, this agent watched ${value.watched}.\n`
             + `${value.goal === undefined ? '' : `Current purpose: ${value.goal}\n`}`
             + `${value.watched_detail}\n${value.note}`,
         }],
@@ -1408,11 +1436,13 @@ export function apply(ctx, config = {}) {
         return {
           range: `${seconds(lo)}-${seconds(hi)}s`,
           ...(binding.goal == null ? {} : { goal: binding.goal }),
-          scanned,
-          nominated,
+          scanned: binding.manifest.analysis_status === 'uncomputed' ? null : scanned,
+          nominated: binding.manifest.analysis_status === 'uncomputed' ? null : nominated,
           watched: watched.length,
           watched_detail: detail,
-          note: 'Counts cover this range only. Background scanning reaches every sampled frame; '
+          note: (binding.manifest.analysis_status === 'uncomputed'
+            ? 'Counts cover delivered originals in this range. Scoped visual coverage is reported by each calculation. '
+            : 'Counts cover this range only. Background scanning reaches every sampled frame. ')
             + 'a catalogue nomination adds an observation but not an image. Watched means an image '
             + 'was actually delivered for this video in this session. Unwatched frames are '
             + 'unobserved, not empty.'
@@ -1666,6 +1696,7 @@ export function apply(ctx, config = {}) {
             pts: row.pts,
             source_frame: row.source_frame,
             in_catalog: false,
+            ...(binding.manifest.analysis_status === 'uncomputed' ? {nomination_status: 'uncomputed'} : {}),
             png_sha256: createHash('sha256').update(buffer).digest('hex'),
           })
           lines.push(
@@ -1886,6 +1917,7 @@ export function apply(ctx, config = {}) {
           seconds: frame.seconds,
           time_base: binding.manifest.time_base,
           in_catalog: nominated.has(frame.pts),
+          ...(binding.manifest.analysis_status === 'uncomputed' ? {nomination_status: 'uncomputed'} : {}),
           png_sha256: frameHash,
           attachment_sha256: ref.attachmentId.slice('sha256:'.length),
           presentation: 'native_rgb_png',
