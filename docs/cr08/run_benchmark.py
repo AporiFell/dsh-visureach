@@ -3,7 +3,6 @@ from pathlib import Path
 import argparse
 import json
 import os
-import resource
 import shutil
 import subprocess
 from time import perf_counter
@@ -58,12 +57,17 @@ def run(args):
                             "CR08_REAL_FFPROBE": shutil.which("ffprobe")}
         started = perf_counter()
         with (target / "tool-run.log").open("w") as log:
-            subprocess.run(["node", str(HERE / "request_sequence.mjs"), str(plugin), str(runtime),
-                            str(args.prediloom), str(args.python), str(args.video), arm, str(target)],
-                           check=True, env=env, stdout=log, stderr=log)
-        usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+            command = ["node", str(HERE / "request_sequence.mjs"), str(plugin), str(runtime),
+                       str(args.prediloom), str(args.python), str(args.video), arm, str(target)]
+            child = subprocess.Popen(command, env=env, stdout=log, stderr=log)
+            _, status, usage = os.wait4(child.pid, 0)
+            child.returncode = os.waitstatus_to_exitcode(status)
+            if child.returncode:
+                raise subprocess.CalledProcessError(child.returncode, command)
         timings[arm] = {"runner_wall_ms": 1000 * (perf_counter() - started),
-                        "cumulative_child_peak_rss_kib": usage.ru_maxrss}
+                        "peak_child_rss_kib": usage.ru_maxrss, "block_inputs": usage.ru_inblock,
+                        "block_outputs": usage.ru_oublock, "user_cpu_seconds": usage.ru_utime,
+                        "system_cpu_seconds": usage.ru_stime}
     (out / "runner.json").write_text(json.dumps(timings, indent=2) + "\n", encoding="utf-8")
 
 

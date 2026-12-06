@@ -53,7 +53,8 @@ def _runtime_identity(req):
     plugin_hashes = [_fingerprint(PLUGIN_ROOT / "python"), _fingerprint(PLUGIN_ROOT / "vendor" / "P2_24")]
     key = [package_hash, _fingerprint(p1_package), *plugin_hashes,
            sys.version.split()[0], cv2.__version__, np.__version__, PIL.__version__,
-           subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0], req.get("decoder")]
+           subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0],
+           subprocess.check_output(["ffprobe", "-version"], text=True).splitlines()[0], req.get("decoder")]
     return {"runtime_key": sha256(json.dumps(key, sort_keys=True).encode()).hexdigest(),
             "runtime_file": str(runtime / "__init__.py"), "package_hash": package_hash,
             "package_version": package_version, "python": sys.executable}
@@ -409,7 +410,8 @@ def _demand_compute(req):
             req["video"], out, runtime_root=PLUGIN_ROOT, enabled=req["relations"], source_binding=binding,
             bounds_pts=req.get("bounds_pts"), root_cache=storage / "relation",
             enabled_evolution_arms=tuple(d for d in source["enabled_relations"] if d in ("R3", "R4")),
-            include_catalogue_addresses="E" in req["relations"] and bool(req.get("dimensions")),
+            include_catalogue_addresses="E" in req["relations"] and req.get("bounds_pts") is None
+            and set(req.get("dimensions", ())) == set(DIMENSIONS) - set(source["disabled_dimensions"]),
         )
     write_json(out / "complete.json", result)
     return {"ok": True}
@@ -575,7 +577,9 @@ def handle_operation(operation: str, req: dict) -> dict:
             d = res["target_dimension"]
             res["points"] = {p: {k: v for k,v in row.items() if k != "properties"} | {
                 "properties": {d: row["properties"][d]}} for p,row in res["points"].items()}
-        return res | {"native_measurement_cache_hit": reused}
+        return res | ({"native_measurement_cache_hit": not reused["windows_computed"],
+                       "native_computation": reused} if isinstance(reused, dict)
+                      else {"native_measurement_cache_hit": reused})
 
     if operation == "amr_scope":
         _ensure_importable("evidenweft_runtime", req.get("evidenweftPath"), "EVIDENWEFT_PATH", "EvidenWeft")
@@ -633,7 +637,9 @@ def handle_operation(operation: str, req: dict) -> dict:
             payload["attribute_descriptions"] = {k: ATTRIBUTE_DESCRIPTIONS[k] for k in catalog.names}
             if matrix:
                 payload["dynamic_attribute_matrix"] = matrix
-                payload["native_measurement_cache_hit"] = reused
+                payload["native_measurement_cache_hit"] = not reused["windows_computed"] if isinstance(reused, dict) else reused
+                if isinstance(reused, dict):
+                    payload["native_computation"] = reused
             if any(inventory_stats.values()):
                 payload["inventory_statistics"] = inventory_stats
             payload["optional_note"] = "PrediLoom retrieval is advisory and optional; direct tool calls remain available without filling this form."

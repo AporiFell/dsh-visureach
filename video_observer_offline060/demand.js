@@ -47,9 +47,15 @@ export async function resolveDemand(binding, plan, { config, signal, bridge, cat
   if ((!dimensions.length && !relations.length && !plan.wave) || plan.bounds === null) return binding
 
   await plan.verify?.(binding)
-  const bounds = config.demandScope === 'capability' ? undefined : plan.bounds
+  const capabilityOnly = config.demandScope === 'capability'
+  const bounds = capabilityOnly ? undefined : plan.bounds
   const spec = { dimensions, relations, bounds_pts: bounds, wave: Boolean(plan.wave), analysis_rasters: Boolean(plan.rasters) }
-  const digest = createHash('sha256').update(JSON.stringify(spec)).digest('hex')
+  // The B control reuses repeated capability requests, with separate working
+  // sets per capability so cross-capability roots are measured independently.
+  if (capabilityOnly) source.demand_cache_dir = join(source.demand_cache_dir, 'capability', [
+    dimensions.join('-') || 'no-dimensions', relations.join('-') || 'no-relations',
+  ].join('_'))
+  const digest = createHash('sha256').update(JSON.stringify([spec, capabilityOnly])).digest('hex')
   const root = dirname(manifest.catalog_path)
   const folder = join(root, 'requests', digest)
   const complete = join(folder, 'complete.json')

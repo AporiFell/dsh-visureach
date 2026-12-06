@@ -88,7 +88,8 @@ await call('D2_first','catalog_search',{dimension:'D2',mode:'earliest',...range1
 await call('D2_overlap','catalog_search',{dimension:'D2',mode:'earliest',...range2})
 await call('R3','evidence_routes',{...routeArgs,relation_channel:'R3'})
 const r4 = await call('R4','evidence_routes',{...routeArgs,relation_channel:'R4'})
-if (mode !== 'A') assert.ok(r4.computation.relations.computation.tracks_reused > 0)
+if (mode === 'C') assert.ok(r4.computation.relations.computation.tracks_reused > 0)
+if (mode === 'B') assert.equal(r4.computation.relations.computation.tracks_reused ?? 0,0)
 await call('spatial','evidence_routes',{channel:'local_measurement',...range1})
 await call('figure','relation_figure2',{pts:pt(10)})
 await call('amr_scope','amr_scope',{bounds_pts:bounds(6,15),execute_measurement:true})
@@ -111,9 +112,19 @@ await call('global_dimension','evidence_views',{view:'dimension',dimension:'D2'}
 await call('local_again','catalog_search',{dimension:'D2',mode:'earliest',...range1})
 if (mode !== 'A') {
   const abort = new AbortController()
-  abort.abort()
-  await assert.rejects(call('aborted','evidence_routes',{channel:'local_relation',relation_channel:'R0',...range2},{signal:abort.signal}))
-  await call('resumed','evidence_routes',{channel:'local_relation',relation_channel:'R0',...range2})
+  const before = await countFiles(/complete\.json$/)
+  const interrupted = {channel:'local_relation',relation_channel:'R0',...range2}
+  const timer = setTimeout(()=>abort.abort(),120)
+  try {
+    await assert.rejects(call('aborted','evidence_routes',interrupted,{signal:abort.signal}), /cancelled|aborted/i)
+  } finally {
+    clearTimeout(timer)
+  }
+  assert.equal(await countFiles(/complete\.json$/),before)
+  const resumed = await call('resumed','evidence_routes',interrupted)
+  assert.equal(resumed.computation_cache_hit,false)
+  const repeated = await call('resumed_cached','evidence_routes',interrupted)
+  assert.equal(repeated.computation_cache_hit,true)
 }
 await call('explicit_full','video_open',{path:video,analysis:'full'})
 const wall = performance.now()-totalStart

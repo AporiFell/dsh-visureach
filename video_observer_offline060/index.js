@@ -229,6 +229,7 @@ function resolvePython(config) {
 
 function run(command, argv, signal, cwd, ffmpegPath = '') {
   return new Promise((resolvePromise, reject) => {
+    if (signal?.aborted) return reject(new Error('cancelled'))
     const child = spawn(command, argv, {
       cwd,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -1036,9 +1037,12 @@ export function apply(ctx, config = {}) {
         ...(nextCursor === undefined ? {} : { next_cursor: nextCursor }),
         frames: lines.length === 0 ? '(no frames in this range)' : lines.join('\n'),
         source_version: version,
+        ...(binding.demand ? { computation_cache_hit: binding.demand.cache_hit } : {}),
         ...(lazy ? { visual_computation: binding.demand?.coverage ?? (bounds === null ? 'no_source_pts'
           : dimension && binding.manifest.disabled_dimensions.includes(dimension) ? 'disabled' : 'uncomputed') } : {}),
-        note: `${JSON.stringify(version)} Metadata only. Nomination dimensions and roles are local image measurements, `
+        note: `${JSON.stringify(version)}${lazy ? ' Visual coverage: '
+          + JSON.stringify(binding.demand?.coverage ?? (bounds === null ? 'no_source_pts' : dimension && binding.manifest.disabled_dimensions.includes(dimension)
+            ? 'disabled' : 'uncomputed')) + '.' : ''} Metadata only. Nomination dimensions and roles are local image measurements, `
           + 'not object identities, events or causes.',
       }
     },
@@ -1296,13 +1300,14 @@ export function apply(ctx, config = {}) {
           properties: {
             range: { type: 'string' },
             goal: { type: 'string' },
-            scanned: { type: ['integer', 'null'] },
-            nominated: { type: ['integer', 'null'] },
+            scanned: { type: 'integer' },
+            nominated: { type: 'integer' },
+            visual_computation: { type: 'string' },
             watched: { type: 'integer' },
             watched_detail: { type: 'string' },
             note: { type: 'string' },
           },
-          required: ['range', 'scanned', 'nominated', 'watched', 'watched_detail', 'note'],
+          required: ['range', 'watched', 'watched_detail', 'note'],
         },
         render: (_args, value) => [{
           type: 'text',
@@ -1436,8 +1441,7 @@ export function apply(ctx, config = {}) {
         return {
           range: `${seconds(lo)}-${seconds(hi)}s`,
           ...(binding.goal == null ? {} : { goal: binding.goal }),
-          scanned: binding.manifest.analysis_status === 'uncomputed' ? null : scanned,
-          nominated: binding.manifest.analysis_status === 'uncomputed' ? null : nominated,
+          ...(binding.manifest.analysis_status === 'uncomputed' ? {visual_computation: 'uncomputed'} : {scanned, nominated}),
           watched: watched.length,
           watched_detail: detail,
           note: (binding.manifest.analysis_status === 'uncomputed'
