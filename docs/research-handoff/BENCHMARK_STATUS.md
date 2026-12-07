@@ -6,7 +6,7 @@
 
 ## 1. Real Agent Benchmark Ledger (`56` Completed Recorded Runs)
 
-All sanitized call-level receipts, 4 checkpoint evaluation ledgers, 7-dimension metric JSON/CSV suites (`Evaluations Protocol 2.0.1`), and SVG `AUBC/AUBT` + Pareto plots live in [`EvidenWeft-Archive/bm01/`](https://github.com/AporiFell/EvidenWeft-Archive/tree/eb328f32f003666927e16d163e98f1e875731953/bm01).
+All sanitized call-level receipts, 4 checkpoint evaluation ledgers, 7-dimension metric JSON/CSV suites (`Evaluations Protocol 2.0.1`), and SVG `AUBC/AUBT` + Pareto plots live in [`EvidenWeft-Archive/bm01/`](https://github.com/AporiFell/EvidenWeft-Archive/tree/0041538661696e47d71f656ac6b0028eb3f8d61c/bm01).
 
 ### 1.1 Product-Level Comparison Across All 13 Tasks (`Checkpoint 01` Baseline: `39` Product Runs)
 *(Round 1: `4` tasks × `C, P1, P2` + Round 2 B1/System B2: `9` tasks × `C, P1, P2`; plus `17` historical `A`/`B` ablation runs = `56` total real runs)*
@@ -28,7 +28,7 @@ Under `Checkpoint 02` (`optimization/so01-observation-economy@1925c3a`):
 ## 2. `SO-02` Deterministic Engineering & Offline Replay Verification (`0` Paid LLM Calls)
 
 ### 2.1 `T02` Same-Semantic Acceleration & 3-Factor Decomposition
-From [`so02_semantic_decomposition_and_cache_audit.json`](https://github.com/AporiFell/EvidenWeft-Archive/blob/eb328f32f003666927e16d163e98f1e875731953/bm01/evaluations/so02/so02_semantic_decomposition_and_cache_audit.json) (`T02`, `0..24s`, `600` frames, `ROI=[630,60,290,150]`):
+From [`so02_semantic_decomposition_and_cache_audit.json`](https://github.com/AporiFell/EvidenWeft-Archive/blob/0041538661696e47d71f656ac6b0028eb3f8d61c/bm01/evaluations/so02/so02_semantic_decomposition_and_cache_audit.json) (`T02`, `0..24s`, `600` frames, `ROI=[630,60,290,150]`):
 
 | Configuration | `ranking_scope` | Exact Same Set (`global_filtered`) | Tool Wall (`s`) | CPU Total (`s`) | Peak Job RAM (`MB`) | Cache Files | Notes |
 |---|---|---|---:|---:|---:|---:|---|
@@ -40,7 +40,7 @@ From [`so02_semantic_decomposition_and_cache_audit.json`](https://github.com/Apo
 | **`SO02_roi_local_d2_only`** | `roi_local` | **`false`** | **`2.8395`** | `4.7031` | `820.62` | `20` | Guarded `[500,0,548,340]` native + `599` global registrations |
 
 ### 2.2 Complete Product Offline Trace Replay (`CP02` vs `SO-02`: `5` SO-01 Traces + `T08` 240s Long Video)
-Preserving exact historical call order with zero future lookahead ([`SO02_OFFLINE_REPLAY_REPORT.md`](https://github.com/AporiFell/EvidenWeft-Archive/blob/eb328f32f003666927e16d163e98f1e875731953/bm01/reports/SO02_OFFLINE_REPLAY_REPORT.md)):
+Preserving exact historical call order with zero future lookahead ([`SO02_OFFLINE_REPLAY_REPORT.md`](https://github.com/AporiFell/EvidenWeft-Archive/blob/0041538661696e47d71f656ac6b0028eb3f8d61c/bm01/reports/SO02_OFFLINE_REPLAY_REPORT.md)):
 
 | Trace (`calls`, unique PNGs) | `CP02` Tool Wall / 1st Orig / CPU / RAM / Files | `SO-02` Tool Wall / 1st Orig / CPU / RAM / Files | Key Parity & Diagnostic Finding |
 |---|---|---|---|
@@ -56,6 +56,6 @@ Preserving exact historical call order with zero future lookahead ([`SO02_OFFLIN
 
 ## 3. Ready Minimal Real-Agent Validation Plan (Awaiting Approval)
 
-Defined in [`bm01/plans/SO02_EXPERIMENT_PLAN.md`](https://github.com/AporiFell/EvidenWeft-Archive/blob/eb328f32f003666927e16d163e98f1e875731953/bm01/plans/SO02_EXPERIMENT_PLAN.md):
+Defined in [`bm01/plans/SO02_EXPERIMENT_PLAN.md`](https://github.com/AporiFell/EvidenWeft-Archive/blob/0041538661696e47d71f656ac6b0028eb3f8d61c/bm01/plans/SO02_EXPERIMENT_PLAN.md):
 - **Primary Core (`Option 1`: `T02 + T12 + T08` × Complete `VisuReach-SO02`)**: Hard cap **`CNY 2.00`** (`CNY 0.15` in-flight reserve, `CNY 0.90/slot`; historical 3-run sum `CNY 0.8640`).
 - **Extended Option (`Option 2`: add `T07a + T11` = 5 runs)**: Hard cap **`CNY 3.20`** (`CNY 1.10/slot`).

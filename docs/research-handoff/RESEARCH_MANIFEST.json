@@ -58,10 +58,10 @@
     "EvidenWeft-Archive": {
       "url": "https://github.com/AporiFell/EvidenWeft-Archive",
       "archive_branch": "checkpoints/checkpoint-03-spatial-demand-candidate",
-      "archive_commit": "eb328f32f003666927e16d163e98f1e875731953",
+      "archive_commit": "0041538661696e47d71f656ac6b0028eb3f8d61c",
       "bm01_root": "bm01",
-      "bm01_file_count": 171,
-      "bm01_total_bytes": 13001614,
+      "bm01_file_count": 172,
+      "bm01_total_bytes": 13005441,
       "real_agent_runs_archived": 56,
       "historical_archive_branches_untouched": [
         "checkpoints/checkpoint-01-autonomous-observation",
