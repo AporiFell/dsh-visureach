@@ -190,6 +190,7 @@ function listEvidence(records, videoSha) {
         source_frame: frame.source_frame,
         time_base: frame.time_base,
         png_sha256: frame.png_sha256,
+        attachment_sha256: frame.attachment_sha256,
         via: record.event,
         task_id: record.task_id,
         at: record.at,

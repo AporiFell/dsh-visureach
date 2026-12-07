@@ -104,7 +104,6 @@ export function installExtensions(ctx, config, backend) {
       case 'evidence_graph':
         return backend.prepare(binding, { dimensions: true }, signal)
       case 'change_triggers':
-      case 'change_recheck':
         // The frozen trigger collector uses catalogue-wide prior/following anchors and ordering.
         return backend.prepare(binding, { dimensions: true, rasters: true,
           lazyAnalysis: config.isi02LazyTriggerRasters === true }, signal)
@@ -260,6 +259,7 @@ export function installExtensions(ctx, config, backend) {
         const stored = await loadResult(b, a.trigger_result_ref)
         const trigger = stored.data.candidates?.find((v) => v.id === a.trigger_id)
         if (!trigger) throw new Error('Choose a trigger_id from the saved trigger query.')
+        b = await prepareExtension('change_triggers', b, a, exec.signal)
         const all = await backend.timeline(b, exec.signal)
         const excluded = new Set([trigger.observation_a.pts, trigger.observation_c.pts])
         let next = lo
@@ -276,7 +276,8 @@ export function installExtensions(ctx, config, backend) {
           frames.push({ path, source_frame: f.index, seconds: f.seconds, pts: f.pts, time_base: b.manifest.time_base })
         }
         const result = await research(b, { action: 'feedback', trigger, frames }, exec)
-        return { ...result, next_cursor: window.next_cursor, eligible_sampled_frames: window.total, requested_range: [lo, hi], requested_fps: a.fps }
+        return { ...result, next_cursor: window.next_cursor, eligible_sampled_frames: window.total, requested_range: [lo, hi], requested_fps: a.fps,
+          ...(b.demand ? { computation: b.demand.coverage, computation_cache_hit: b.demand.cache_hit } : {}) }
       })
     tool('appearance_search', 'Compare one exact source anchor across the catalogue. Searches the whole requested source range by direct spatial correspondence, with no identity closure.',
       { pts: integer, ...range }, ['pts'], async (b, a, exec) => {

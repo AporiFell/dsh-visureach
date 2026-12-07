@@ -46,6 +46,15 @@ export async function runBridge(runPython, config, operation, payload, signal) {
   }
 }
 
+function validateNativeRoi(binding, roi, minEdge) {
+  const { width, height } = binding.manifest.probe
+  if (!Array.isArray(roi) || roi.length !== 4 || !roi.every(Number.isSafeInteger)
+      || roi[0] < 0 || roi[1] < 0 || roi[2] < minEdge || roi[3] < minEdge
+      || roi[0] + roi[2] > width || roi[1] + roi[3] > height) {
+    throw new Error(`roi must be integer [x,y,width,height] inside ${width}x${height} with width,height >= ${minEdge}.`)
+  }
+}
+
 const sessions = new WeakMap()
 function session(exec) {
   const key = exec.agent.session
@@ -402,6 +411,16 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
     ['bounds_pts'],
     async (exec, args = {}) => {
       const b = bindingFor(exec)
+      const bounds = args.bounds_pts
+      if (!Array.isArray(bounds) || bounds.length !== 2 || !bounds.every(Number.isSafeInteger)
+          || bounds[0] >= bounds[1] || !bounds.every(pts => b.manifest.pool.some(row => row.pts === pts))) {
+        throw new Error('AMR bounds_pts must match two ordered exact source PTS in this video.')
+      }
+      if (args.roi != null) validateNativeRoi(b, args.roi, 2)
+      if (args.level != null && !['time', 'space', 'nested'].includes(args.level)) {
+        throw new Error('Choose AMR level time, space or nested.')
+      }
+      await assertSource(b)
       const scoped = args.include_dacf_advisory ? await prepare(b, {dimensions: true}, exec.signal) : b
       const binding = await source(exec, scoped)
       const res = await runBridge(
@@ -505,67 +524,59 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
       known_pts: { type: 'array', items: { type: 'integer' }, description: 'Optional source PTS already inspected.' },
       lookup_only: { type: 'boolean', description: 'If true, read existing cached computations only without launching new computation.' },
       page_size: { type: 'integer', description: 'Max candidate rows to preview (1..24, default 8).' },
+      order: { type: 'string', enum: ['earliest', 'latest'], description: 'Candidate order by exact source time.' },
     },
     [],
     async (exec, args = {}) => {
       const b = bindingFor(exec)
-      await assertSource(b)
+      const allDims = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6']
+      const allRels = ['R0', 'R1', 'R3', 'R4', 'E', 'spatial']
       const disabled = new Set(b.manifest.disabled_dimensions ?? [])
       const enabledRels = new Set(b.manifest.enabled_relations ?? [])
+      function requested(key, allowed, inferred) {
+        if (!Object.hasOwn(args, key)) return inferred
+        const values = args[key]
+        if (!Array.isArray(values) || values.some(v => !allowed.includes(v))) {
+          throw new Error(`${key} must be an array of supported values.`)
+        }
+        return [...new Set(values)]
+      }
 
-      let lo = b.manifest.start
-      let hi = b.manifest.end
-      let bounds = null
-      if (Array.isArray(args.bounds_pts) && args.bounds_pts.length === 2 && args.bounds_pts.every(Number.isSafeInteger)) {
-        const [a0, a1] = args.bounds_pts[0] <= args.bounds_pts[1] ? args.bounds_pts : [args.bounds_pts[1], args.bounds_pts[0]]
-        bounds = [a0, a1]
-        const hitLo = b.manifest.pool.find((r) => r.pts >= a0)
-        const hitHi = b.manifest.pool.findLast((r) => r.pts <= a1)
-        if (hitLo) lo = hitLo.seconds
-        if (hitHi) hi = hitHi.seconds
+      let bounds
+      if (Object.hasOwn(args, 'bounds_pts')) {
+        if (!Array.isArray(args.bounds_pts) || args.bounds_pts.length !== 2 || !args.bounds_pts.every(Number.isSafeInteger)) {
+          throw new Error('bounds_pts must be two safe integer source PTS.')
+        }
+        if (args.start != null || args.end != null) throw new Error('Choose source seconds or bounds_pts.')
+        bounds = [...args.bounds_pts].sort((a, b) => a - b)
       } else {
-        const sel = selection(b, args.start, args.end)
-        lo = sel.lo
-        hi = sel.hi
+        const { lo, hi } = selection(b, args.start, args.end)
         bounds = ptsRange(b, lo, hi)
       }
+      const outputFrames = bounds ? b.manifest.pool.filter(row => row.pts >= bounds[0] && row.pts <= bounds[1]) : []
+      const rangeSeconds = outputFrames.length ? [outputFrames[0].seconds, outputFrames.at(-1).seconds] : null
 
       if (args.roi !== undefined) {
-        const a = args.roi
-        const { width, height } = b.manifest.probe
-        if (!Array.isArray(a) || a.length !== 4 || !a.every(Number.isSafeInteger) || a[0] < 0 || a[1] < 0 || a[2] < 1 || a[3] < 1 || a[0] + a[2] > width || a[1] + a[3] > height) {
-          throw new Error(`roi must be integer [x,y,width,height] inside ${width}x${height}; coordinates are never clamped.`)
-        }
+        validateNativeRoi(b, args.roi, 1)
       }
-
+      if (args.order !== undefined && !['earliest', 'latest'].includes(args.order)) {
+        throw new Error('order must be earliest or latest.')
+      }
       const rawText = `${args.intent ?? ''} ${args.goal ?? ''}`.toLowerCase()
-      let reqDims
-      let reqRels = []
-      if (Array.isArray(args.dimensions) && args.dimensions.length > 0) {
-        reqDims = [...new Set(args.dimensions)].filter((d) => !disabled.has(d))
-      } else if (/(static|readout|ocr|text|anchor|board|静态|读数|字幕)/.test(rawText)) {
-        reqDims = ['D6'].filter((d) => !disabled.has(d))
-      } else if (/(camera|pan|shake|motion|shift|parallax|运镜|平移|晃动|位移)/.test(rawText)) {
-        reqDims = ['D2', 'D4'].filter((d) => !disabled.has(d))
-      } else {
-        reqDims = ['D2'].filter((d) => !disabled.has(d))
-      }
-      if (Array.isArray(args.relations) && args.relations.length > 0) {
-        const requestedExplicit = [...new Set(args.relations)]
-        const disabledExplicit = requestedExplicit.filter((r) => !enabledRels.has(r))
-        if (disabledExplicit.length > 0) {
-          throw new Error(`Explicitly requested relations disabled in source binding: ${disabledExplicit.join(', ')}`)
-        }
-        reqRels = requestedExplicit
-      } else if (/(relation|interaction|spatial|evolution|contact|关系|交互|演化|接触)/.test(rawText) && args.lookup_only !== true) {
-        // Only run lightweight spatial relation channel when explicitly requested by wording, preserving uncomputed remainder.
-        reqRels = ['spatial'].filter((r) => enabledRels.has(r))
-      }
+      const changeIntent = /(change|transition|switch|variation|变化|切换|转变)/.test(rawText)
+      const motionIntent = /(camera|pan|shake|motion|shift|parallax|运镜|平移|晃动|位移)/.test(rawText)
+      const staticIntent = /(static|readout|ocr|text|anchor|board|静态|读数|字幕)/.test(rawText)
+      const relationIntent = /(relation|interaction|spatial|evolution|contact|关系|交互|演化|接触)/.test(rawText)
+      const chosenDims = requested('dimensions', allDims, motionIntent ? ['D2', 'D4'] : staticIntent && !changeIntent ? ['D6'] : ['D2'])
+      const chosenRels = requested('relations', allRels, relationIntent ? ['spatial'] : [])
+      const reqDims = chosenDims.filter(d => !disabled.has(d))
+      const reqRels = chosenRels.filter(r => enabledRels.has(r))
+      await assertSource(b)
 
       const rankingScope = args.roi ? (args.ranking_scope === 'global_filtered' ? 'global_filtered' : 'roi_local') : 'global_filtered'
       const relationSpatialMode = args.relation_spatial_mode === 'guarded_roi' ? 'guarded_roi' : 'global'
 
-      const scoped = (reqDims.length || reqRels.length) && bounds
+      const scoped = (reqDims.length || reqRels.length) && outputFrames.length
         ? await prepare(b, {
           dimensions: reqDims.length ? reqDims : false,
           relations: reqRels,
@@ -579,11 +590,17 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
 
       const knownSet = new Set((args.known_pts ?? []).filter(Number.isSafeInteger))
       const pageSize = Math.max(1, Math.min(24, Number(args.page_size) || 8))
-      const catalogFrames = scoped.catalog?.frames ?? []
       const [loPts, hiPts] = bounds ?? [0, -1]
+      const catCov = scoped.demand?.coverage?.catalogue
+      const relCov = scoped.demand?.coverage?.relations
+      const boundComputed = b.manifest.analysis_status !== 'uncomputed'
+      const catalogReady = outputFrames.length && reqDims.length && (catCov?.status === 'computed' || boundComputed)
+      const relationReady = outputFrames.length && reqRels.length && (relCov?.status === 'computed' || (boundComputed && b.relationEvidence))
+      const catalogFrames = catalogReady ? scoped.catalog?.frames ?? [] : []
       const nativeW = b.manifest.probe?.width ?? 1
       const nativeH = b.manifest.probe?.height ?? 1
-      const analysisSize = scoped.catalog?.analysis_size ?? [320, Math.max(8, Math.round((nativeH * 320) / nativeW))]
+      const analysisSize = scoped.catalog?.analysis_size ?? [scoped.catalog?.coordinate_contract?.analysis_width ?? 320,
+        scoped.catalog?.coordinate_contract?.analysis_height ?? Math.max(8, Math.round((nativeH * 320) / nativeW))]
       const scaleX = analysisSize[0] / nativeW
       const scaleY = analysisSize[1] / nativeH
       const roiAnalysis = args.roi
@@ -591,17 +608,17 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
         : null
       const boxesOverlap = (a, bBox) => a[0] < bBox[0] + bBox[2] && bBox[0] < a[0] + a[2] && a[1] < bBox[1] + bBox[3] && bBox[1] < a[1] + a[3]
 
+      const boundFrames = new Map(b.manifest.pool.map(row => [row.frame_id, row.pts]))
       const windowMatches = []
       let knownExcludedCount = 0
       let outsideRoiCount = 0
       for (const row of catalogFrames) {
-        if (bounds && (row.pts < loPts || row.pts > hiPts)) continue
-        const obs = (row.observations ?? []).filter((o) => !reqDims.length || reqDims.includes(o.dimension_id) || o.dimension_id === 'D6')
-        if (!obs.length && row.observations?.length) continue
+        if (row.pts < loPts || row.pts > hiPts) continue
+        let obs = (row.observations ?? []).filter(o => reqDims.includes(o.dimension_id))
+        if (!obs.length) continue
         if (roiAnalysis) {
-          const matchingObs = obs.filter((o) => Array.isArray(o.region_xywh_analysis) && boxesOverlap(roiAnalysis, o.region_xywh_analysis))
-          const hasGlobalReqObs = obs.some((o) => o.region_xywh_analysis == null && reqDims.includes(o.dimension_id))
-          if (obs.length && matchingObs.length === 0 && !hasGlobalReqObs) {
+          obs = obs.filter(o => o.region_xywh_analysis == null || boxesOverlap(roiAnalysis, o.region_xywh_analysis))
+          if (!obs.length) {
             outsideRoiCount += 1
             continue
           }
@@ -610,18 +627,38 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
           knownExcludedCount += 1
           continue
         }
+        const local = obs.map(o => o.region_xywh_analysis).filter(Boolean).slice(0, 3)
+        const native = local.map(([x, y, w, h]) => {
+          const left = Math.max(0, Math.floor(x / scaleX))
+          const top = Math.max(0, Math.floor(y / scaleY))
+          const right = Math.min(nativeW, Math.ceil((x + w) / scaleX))
+          const bottom = Math.min(nativeH, Math.ceil((y + h) / scaleY))
+          return [left, top, right - left, bottom - top]
+        })
+        const anchors = [...new Set([row.pts, ...obs.flatMap(o => (o.source_comparison_frames ?? [])
+          .map(id => boundFrames.get(id)).filter(Number.isSafeInteger))])].sort((a, b) => a - b)
         windowMatches.push({
           frame_id: row.frame_id,
           pts: row.pts,
           seconds: row.t,
           source_frame: row.source_frame,
-          dimensions: [...new Set(obs.map((o) => o.dimension_id))],
-          regions_analysis_xywh: obs.map((o) => o.region_xywh_analysis).filter(Boolean).slice(0, 3),
+          dimensions: [...new Set(obs.map(o => o.dimension_id))],
+          regions_analysis_xywh: local,
+          regions_native_xywh: native,
+          source_address: {
+            source_sha256: b.manifest.video_sha256,
+            pts: row.pts,
+            time_base: b.manifest.time_base,
+            comparison_pts: anchors.filter(pts => pts !== row.pts),
+            evidence_roots: [...new Set(obs.flatMap(o => o.evidence_root_ids ?? []))],
+            ...(anchors.length > 1 ? { amr_bounds_pts: [anchors[0], anchors.at(-1)] } : {}),
+          },
         })
       }
+      if (args.order === 'latest') windowMatches.reverse()
 
       const relSummary = {}
-      if (reqRels.length > 0 && scoped.relationEvidence?.per_pts) {
+      if (relationReady && scoped.relationEvidence?.per_pts) {
         const seenIds = new Set()
         const roiHits = []
         const byChanTotal = {}
@@ -659,16 +696,49 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
       }
 
       const records = await b.ledger.read()
-      const deliveredEv = evidence(records, b.manifest.video_sha256)
-        .filter((e) => e.seconds >= lo && e.seconds <= hi)
-        .map((e) => ({ evidence_id: e.evidence_id, pts: e.pts, seconds: e.seconds, source_frame: e.source_frame }))
+      const deliveredEv = evidence(records, b.manifest.video_sha256).filter(e => outputFrames.length && e.pts >= loPts && e.pts <= hiPts)
+      const deliveredByPts = new Map(deliveredEv.map(e => [e.pts, e]))
+      const items = windowMatches.slice(0, pageSize).map(item => {
+        const actual = deliveredByPts.get(item.pts)
+        return { ...item, original: actual ? {
+          status: 'delivered', evidence_id: actual.evidence_id, png_sha256: actual.png_sha256,
+          attachment_sha256: actual.attachment_sha256,
+        } : { status: 'not_delivered' } }
+      })
       const persistedScope = await readComputedScope(b)
-      const catCov = scoped.demand?.coverage?.catalogue
-      const relCov = scoped.demand?.coverage?.relations
-      const actualRegionAnalysis = catCov?.actual_computed_region_analysis_xywh ?? relCov?.actual_computed_region_analysis_xywh ?? (args.roi ? null : [0, 0, analysisSize[0], analysisSize[1]])
-      const actualRegionNative = catCov?.actual_computed_region_native_xywh ?? relCov?.actual_computed_region_native_xywh ?? (args.roi ? null : [0, 0, nativeW, nativeH])
-      const supportNeighborhoodPx = catCov?.support_neighborhood_px ?? relCov?.support_neighborhood_px ?? 0
+      const allNative = [0, 0, nativeW, nativeH]
+      const allAnalysis = [0, 0, ...analysisSize]
+      const state = (enabled, ready) => !enabled ? 'disabled'
+        : !outputFrames.length ? 'no_source_pts' : ready ? 'computed' : 'uncomputed'
+      function measurement(status, cov, local, temporal = false) {
+        if (status !== 'computed') return { status }
+        if (temporal) return { status, spatial_domain: 'none' }
+        return { status, spatial_domain: local ? 'local' : 'global',
+          actual_region_native_xywh: local ? cov?.actual_computed_region_native_xywh ?? null : allNative,
+          actual_region_analysis_xywh: local ? cov?.actual_computed_region_analysis_xywh ?? null : allAnalysis }
+      }
+      // The frozen receipt can report an estimated guard when it rebuilt a request
+      // from existing nomination windows, or only the last guard of several windows.
+      const catCounts = catCov?.computation ?? {}
+      const guardKnown = !catCounts.dimension_windows_reused && catCounts.dimension_windows_computed === reqDims.length
+      const dims = Object.fromEntries(chosenDims.map(d => {
+        const local = catCov?.ranking_scope === 'roi_local' && ['D1', 'D2', 'D3'].includes(d)
+        return [d, measurement(state(!disabled.has(d), catalogReady), local && !guardKnown ? null : catCov, local, d === 'D6')]
+      }))
+      const rels = Object.fromEntries(chosenRels.map(r => [r, measurement(state(enabledRels.has(r), relationReady), relCov,
+        relCov?.relation_spatial_scope === 'guarded_roi_optional')]))
+      const spatialDomains = [...Object.values(dims), ...Object.values(rels)].filter(x => x.actual_region_native_xywh)
+      const sharedRegion = field => spatialDomains.length
+        && spatialDomains.every(d => JSON.stringify(d[field]) === JSON.stringify(spatialDomains[0][field]))
+        ? spatialDomains[0][field] : null
+      const actualRegionNative = sharedRegion('actual_region_native_xywh')
+      const actualRegionAnalysis = sharedRegion('actual_region_analysis_xywh')
+      const supportNeighborhoodPx = catCov?.ranking_scope === 'roi_local' && !guardKnown
+        ? null : catCov?.support_neighborhood_px ?? relCov?.support_neighborhood_px ?? 0
       const globalSharedContext = [...new Set([...(catCov?.global_shared_context ?? []), ...(relCov?.global_shared_context ?? [])])]
+      const catalogueStatus = !chosenDims.length ? 'not_requested' : !reqDims.length ? 'disabled'
+        : !outputFrames.length ? 'no_source_pts' : !catalogReady ? 'uncomputed'
+          : windowMatches.length ? 'candidates' : 'zero_candidates'
       const isDynamic = Boolean(config._deferredTools?.size)
       const routeState = (toolName, fallbackCap) => {
         if (!isDynamic || !config._deferredTools?.has(toolName) || config._isToolActive?.(exec, toolName)) {
@@ -689,10 +759,18 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
           not_restricted_to_enum: true,
           mapped_dimensions: reqDims,
           mapped_relations: reqRels,
+          dimension_selection: Object.hasOwn(args, 'dimensions') ? 'explicit' : 'inferred',
+          relation_selection: Object.hasOwn(args, 'relations') ? 'explicit' : 'inferred',
+          requested_dimensions: chosenDims,
+          requested_relations: chosenRels,
         },
         computed_scope: {
           bounds_pts: bounds,
-          range_seconds: [lo, hi],
+          range_seconds: rangeSeconds,
+          ...(args.bounds_pts === undefined ? { requested_seconds: [args.start ?? null, args.end ?? null] } : {}),
+          output_pts_status: outputFrames.length ? 'source_pts_present' : 'no_source_pts',
+          output_pts_count: outputFrames.length,
+          measurements: { dimensions: dims, relations: rels },
           output_roi_native_xywh: args.roi ?? null,
           roi_native_xywh: args.roi ?? null,
           actual_computed_region_native_xywh: actualRegionNative,
@@ -711,20 +789,24 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
           uncomputed_dimensions: persistedScope.uncomputed_dimensions,
           uncomputed_relations: persistedScope.uncomputed_relations,
           outside_roi_note: args.roi && (catCov?.ranking_scope === 'roi_local')
-            ? `Spatial dimensions (${reqDims.filter((d) => ['D1', 'D2', 'D3'].includes(d)).join(', ') || 'none'}) evaluated inside ROI + ${supportNeighborhoodPx}px guard band; regions outside actual_computed_region remain uncomputed unless previously requested.`
-            : (args.roi ? 'Global-context dimensions evaluated across full frame then filtered to output ROI.' : 'Full-frame spatial domain inside requested bounds.'),
+            ? 'Scoped spatial measurements use a guarded ROI and may require global support. Consult per-measurement regions for known extents.'
+            : spatialDomains.some(d => d.spatial_domain === 'global')
+              ? 'Evaluated full-frame spatial measurements; the output ROI only selects candidates.'
+              : 'This request has no completed pixel-domain measurements.',
           outside_window_note: bounds ? `Query bounded to PTS [${bounds[0]}, ${bounds[1]}]; earlier/later intervals untouched unless previously computed.` : 'Empty time bounds.',
         },
         candidates: {
+          status: catalogueStatus,
+          order: args.order ?? 'earliest',
           total_matching: windowMatches.length,
           known_pts_excluded_count: knownExcludedCount,
           outside_roi_filtered_count: outsideRoiCount,
-          items: windowMatches.slice(0, pageSize),
+          items,
         },
         ...(reqRels.length > 0 ? { relation_candidates: relSummary } : {}),
         delivered_in_window: {
           count: deliveredEv.length,
-          items: deliveredEv.slice(0, 16),
+          items: deliveredEv.slice(0, 16).map(({evidence_id, pts, seconds, source_frame}) => ({ evidence_id, pts, seconds, source_frame })),
         },
         further_investigation: [
           routeState('delivery_request', 'original_access.direct_pts_delivery'),

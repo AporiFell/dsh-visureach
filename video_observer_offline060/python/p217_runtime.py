@@ -247,8 +247,9 @@ def feedback(book,t,rows,samples):
         return {"result":"remains_unknown","reason":"coverage/explicit request did not assert a change", "observations":[]}
     if not rows:
         return {"result":"no_new_evidence","reason":"no new sampled source PTS", "observations":[]}
-    a,_=book.image(t["a_id"])
-    c,cg=book.image(t["c_id"])
+    # Fallback diagnostics carry stamped endpoint IDs instead of pair aliases.
+    a,_=book.image(t["a_id"] if "a_id" in t else t["observation_a"]["id"])
+    c,cg=book.image(t["c_id"] if "c_id" in t else t["observation_c"]["id"])
     m=t["comparison"]
     if m["registration_valid"]:
         a=translated(a,m["dx"],m["dy"])
