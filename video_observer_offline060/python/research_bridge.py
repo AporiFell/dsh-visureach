@@ -45,9 +45,7 @@ def research(args):
                             "degree_distribution": relations["degree_distribution"], "edge_types": sorted({x for e in relations["relations"] for x in e["types"]})},
                 "figure2": relations, "figure1": figure1(spatial, relations), "coordinates": book.contract}
     if operation == "triggers":
-        candidates, missing = make_candidates(book)
-        lo, hi = args["start"], args["end"]
-        candidates = [c for c in candidates if c["observation_a"]["t"] <= hi and c["observation_c"]["t"] >= lo]
+        candidates, missing = make_candidates(book, bounds=(args["start"], args["end"]))
         viable = sum(not (c["base_abstention"] or c["strict_abstention"]) for c in candidates)
         return {"status": "completed", "scope": "P2-17 measured change prompts; unassessed endpoints are retained. No images were delivered.",
                 "candidate_count": len(candidates), "supported_for_investigation": viable,
