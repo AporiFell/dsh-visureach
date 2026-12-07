@@ -559,8 +559,24 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
       if (args.roi !== undefined) {
         validateNativeRoi(b, args.roi, 1)
       }
-      if (args.order !== undefined && !['earliest', 'latest'].includes(args.order)) {
-        throw new Error('order must be earliest or latest.')
+      for (const [key, choices] of Object.entries({
+        order: ['earliest', 'latest'],
+        ranking_scope: ['roi_local', 'global_filtered'],
+        relation_spatial_mode: ['global', 'guarded_roi'],
+      })) {
+        if (args[key] !== undefined && !choices.includes(args[key])) {
+          throw new Error(`Choose ${key} from ${choices.join(', ')}.`)
+        }
+      }
+      const known = args.known_pts ?? []
+      if (!Array.isArray(known) || !known.every(Number.isSafeInteger)) {
+        throw new Error('known_pts must be an array of safe integer source PTS.')
+      }
+      if (args.page_size !== undefined && !Number.isSafeInteger(args.page_size)) {
+        throw new Error('page_size must be a safe integer.')
+      }
+      if (args.lookup_only !== undefined && typeof args.lookup_only !== 'boolean') {
+        throw new Error('lookup_only must be boolean.')
       }
       const rawText = `${args.intent ?? ''} ${args.goal ?? ''}`.toLowerCase()
       const changeIntent = /(change|transition|switch|variation|变化|切换|转变)/.test(rawText)
@@ -588,7 +604,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
         }, exec.signal)
         : b
 
-      const knownSet = new Set((args.known_pts ?? []).filter(Number.isSafeInteger))
+      const knownSet = new Set(known)
       const pageSize = Math.max(1, Math.min(24, Number(args.page_size) || 8))
       const [loPts, hiPts] = bounds ?? [0, -1]
       const catCov = scoped.demand?.coverage?.catalogue
