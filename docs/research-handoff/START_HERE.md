@@ -45,5 +45,5 @@ Codex must uphold these invariant constraints in all future work:
 
 ## 4. Immediate Next Action
 
-- Zero real Agent SO-02 runs (`D:\vbm01\runs_so02`) have been executed yet (`paid_model_calls = 0`).
+- Zero real Agent SO-02 runs have been executed yet (`paid_model_calls = 0`).
 - Review the ready-to-run minimal 3-task validation plan (`T02_corner_indicator`, `T12_m01_open_observation`, `T08_long_localization`, cap **`CNY 2.00`**) in [`bm01/plans/SO02_EXPERIMENT_PLAN.md`](https://github.com/AporiFell/EvidenWeft-Archive/blob/eb328f32f003666927e16d163e98f1e875731953/bm01/plans/SO02_EXPERIMENT_PLAN.md) before authorizing any paid LLM runs.

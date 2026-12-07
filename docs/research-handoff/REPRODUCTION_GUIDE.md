@@ -1,6 +1,6 @@
 # Clean-Room Reproduction Guide (`REPRODUCTION_GUIDE`)
 
-All deterministic benchmarks, unit tests, corpus integrity checks, offline trace replays, and 7-dimension statistical analyses can be reproduced **without access to historical Windows drives (`D:\vbm01`, `D:\agy`) and with ZERO paid LLM API calls**.
+All deterministic benchmarks, unit tests, corpus integrity checks, offline trace replays, and 7-dimension statistical analyses can be reproduced **without access to any historical local Windows drives and with ZERO paid LLM API calls**.
 
 ---
 
