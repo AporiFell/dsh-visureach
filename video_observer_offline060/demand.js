@@ -58,6 +58,8 @@ export async function resolveDemand(binding, plan, { config, signal, bridge, cat
     bounds_pts: bounds,
     wave: Boolean(plan.wave),
     analysis_rasters: Boolean(plan.rasters),
+    ...(plan.lazyAnalysis ? { lazy_analysis: true } : {}),
+    ...(config.isi02FeatureStorage ? { feature_storage: config.isi02FeatureStorage } : {}),
     ...(includeRoiInSpec ? {
       roi: plan.roi,
       ranking_scope: rankingScope,
@@ -112,6 +114,7 @@ export async function resolveDemand(binding, plan, { config, signal, bridge, cat
   return {
     ...binding,
     demand: { cache_hit: hit, receipt, coverage: compactCoverage(receipt),
+      ...(spec.lazy_analysis ? { analysisRasters: source.demand_cache_dir } : {}),
       manifest_path: join(folder, 'manifest.json'),
       ...(receipt.relations ? { routes_path: join(folder, 'routes.json') } : {}) },
     manifest: hasCatalog ? {

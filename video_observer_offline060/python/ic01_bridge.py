@@ -405,10 +405,12 @@ def _demand_compute(req):
         result["catalogue"] = index_demand_source(
             req["video"], out, runtime_root=PLUGIN_ROOT, source_binding=binding,
             dimensions=req["dimensions"], bounds_pts=req.get("bounds_pts"), cache_dir=storage,
-            include_wave=req.get("wave", False), keep_analysis=req.get("analysis_rasters", False),
+            include_wave=req.get("wave", False),
+            keep_analysis=req.get("analysis_rasters", False) and not req.get("lazy_analysis"),
             roi=req.get("roi"), ranking_scope=req.get("ranking_scope", "global_filtered"),
             shared_rasters=shared_rasters, shared_grays=shared_grays, motion_cache=motion_cache,
             dual_formats=both_pipelines,
+            **({"feature_storage": req["feature_storage"]} if req.get("feature_storage") else {}),
         )
     else:
         write_json(out / "manifest.json", source)

@@ -184,15 +184,17 @@ def pair_observations(out,fs,keys,old,motion,cfg,requested=("D2", "D4", "D5")):
                               m["raw_mad"], alternative_explanations=["camera or parallax","photometry","edit or local change"]))
 
 
-def nominate(fs,src,old=None,disabled=(), *, requested=None):
+def nominate(fs,src,old=None,disabled=(), *, requested=None, feature=None):
     keys=[frame_key(src,f) for f in fs]
     cfg=RULES["local"]
     proposals=defaultdict(list)
     active = set(RULES["modules"] if requested is None else requested)
     needs_fg = bool(active & {"D1", "D3", "D5"})
     needs_motion = bool(active & {"D2", "D4", "D5"})
-    fg = foreground(fs,keys,cfg) if needs_fg else []
-    motion = charts(fs) if needs_motion else {}
+    def resolve(name, compute):
+        return compute() if feature is None else feature(name, compute)
+    fg = resolve("foreground", lambda: foreground(fs, keys, cfg)) if needs_fg else []
+    motion = resolve("motion", lambda: charts(fs)) if needs_motion else {}
     if needs_fg:
         object_observations(proposals,fs,keys,fg,cfg,requested=active)
     if needs_motion:

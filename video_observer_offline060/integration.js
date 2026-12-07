@@ -106,7 +106,8 @@ export function installExtensions(ctx, config, backend) {
       case 'change_triggers':
       case 'change_recheck':
         // The frozen trigger collector uses catalogue-wide prior/following anchors and ordering.
-        return backend.prepare(binding, { dimensions: true, rasters: true }, signal)
+        return backend.prepare(binding, { dimensions: true, rasters: true,
+          lazyAnalysis: config.isi02LazyTriggerRasters === true }, signal)
       case 'appearance_search':
         return backend.prepare(binding, { dimensions: true, bounds, rasters: true }, signal)
       case 'semantic_search':
@@ -197,7 +198,8 @@ export function installExtensions(ctx, config, backend) {
 
   async function research(b, a, exec) {
     if (!b.manifest.analysis_path) return { status: 'dependency_missing', reason: 'Source index has no analysis raster.' }
-    return compute(b, exec, 'research', { catalog: b.manifest.catalog_path, analysis: b.manifest.analysis_path, ...a })
+    return compute(b, exec, 'research', { catalog: b.manifest.catalog_path, analysis: b.manifest.analysis_path,
+      ...(b.demand?.analysisRasters ? { raster_pool: b.demand.analysisRasters } : {}), ...a })
   }
 
   if (config.researchNavigation !== false) {

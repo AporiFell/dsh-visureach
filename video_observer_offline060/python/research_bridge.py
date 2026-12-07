@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import json
+from tempfile import NamedTemporaryFile
 
 import cv2
 from if16_research.common import frame_key
@@ -29,11 +30,63 @@ class LocalBook(Case):
         self.pair_info = {}
 
 
+class DemandBook(LocalBook):
+    """Compare exact RGB rasters and publish only analysis PNGs cited by the result."""
+
+    def __init__(self, args):
+        super().__init__(args)
+        self.raster_pool = args["raster_pool"]
+        self.size = self.contract["analysis_width"], self.height
+        self.pending = {}
+        for row in self.rows:
+            self.pending.setdefault(int(row["t"] // 30), []).append(row["source_frame"])
+        self.rasters = {}
+        self.used = set()
+
+    def image(self, key):
+        if key not in self.pixels:
+            row = self.by[key]
+            path = Path(row["source_image"]["path"])
+            if path.is_file():
+                # A required, previously published address remains subject to decoding errors.
+                return super().image(key)
+            from evidenweft_runtime.demand import read_rasters
+            ordinal = row["source_frame"]
+            if ordinal not in self.rasters:
+                siblings = self.pending.pop(int(row["t"] // 30), [ordinal])
+                arrays, _ = read_rasters(self.source["path"], self.size, siblings,
+                                         Path(self.raster_pool) / "rasters", pix_fmt="rgb24")
+                self.rasters.update(arrays)
+            rgb = self.rasters.pop(ordinal)
+            self.pixels[key] = rgb, cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        return self.pixels[key]
+
+    def stamp(self, key, box=None):
+        stamp = super().stamp(key, box)
+        path = Path(stamp["image_ref"]["path"])
+        if path not in self.used and not path.is_file():
+            rgb, _ = self.image(key)
+            ok, png = cv2.imencode(".png", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+            if not ok:
+                raise OSError("Could not encode requested analysis raster")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(dir=path.parent, prefix=".analysis-", delete=False) as file:
+                pending = Path(file.name)
+                try:
+                    file.write(png.tobytes())
+                    file.close()
+                    pending.replace(path)
+                finally:
+                    pending.unlink(missing_ok=True)
+        self.used.add(path)
+        return stamp
+
+
 def research(args):
     if args["action"] == "incremental_figure":
         return incremental_figure(args)
-    book = LocalBook(args)
     operation = args["action"]
+    book = DemandBook(args) if args.get("raster_pool") else LocalBook(args)
     if operation == "figure2":
         row = next((r for r in book.rows if r["pts"] == args["pts"]), None)
         if row is None:
