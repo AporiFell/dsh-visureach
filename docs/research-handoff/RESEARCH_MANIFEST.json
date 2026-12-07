@@ -1,0 +1,150 @@
+{
+  "manifest_version": "1.0.0-so02-codex-handoff",
+  "generated_at": "2026-12-07T21:16:00+08:00",
+  "policy": {
+    "whole_product_research_only": true,
+    "internal_module_ablations": false,
+    "forced_tool_usage": false,
+    "cumulative_frame_cap": 0,
+    "auto_stop_agent": false,
+    "paid_model_calls_during_handoff": 0,
+    "main_merged": false,
+    "formal_release_published": false
+  },
+  "repositories": {
+    "dsh-visureach": {
+      "url": "https://github.com/AporiFell/dsh-visureach",
+      "frozen_code_commit": "cf8d10e6d72f691f7bfb0802ac5de8922e2ddf3a",
+      "frozen_code_branch": "optimization/so02-spatial-demand",
+      "frozen_code_tag": "checkpoint-03-spatial-demand-candidate",
+      "handoff_docs_branch": "handoff/so02-codex-research",
+      "handoff_docs_dir": "docs/research-handoff",
+      "package_name": "@local/dsh-video-observer",
+      "package_version": "0.7.0-rc.2",
+      "license": "Apache-2.0",
+      "historical_checkpoints_untouched": {
+        "checkpoint_01": {
+          "tag": "checkpoint-01-autonomous-observation",
+          "commit": "2fe76fa319725e721e1aaba15c351603e00504ff"
+        },
+        "checkpoint_02": {
+          "tag": "checkpoint-02-observation-economy-candidate",
+          "commit": "1925c3ae783ec4454f7282151e43709d72021147"
+        }
+      }
+    },
+    "EvidenWeft": {
+      "url": "https://github.com/AporiFell/EvidenWeft",
+      "frozen_code_commit": "dc61f595626f8285dc757536d4e5f46039d4b161",
+      "frozen_code_branch": "optimization/so02-spatial-demand",
+      "frozen_code_tag": "checkpoint-03-spatial-demand-candidate",
+      "package_name": "evidenweft-runtime",
+      "package_version": "0.7.0rc2",
+      "license": "Apache-2.0",
+      "historical_checkpoint_01": {
+        "tag": "checkpoint-01-autonomous-observation",
+        "commit": "3661b42377c85ae2eda134d25758ced35620fd3c"
+      }
+    },
+    "PrediLoom": {
+      "url": "https://github.com/AporiFell/PrediLoom",
+      "frozen_code_commit": "9e212088c930bce2e02d24ef74dbc337ab0a0726",
+      "frozen_code_branch": "fix/pl04-constraint-propagation",
+      "frozen_code_tag": "checkpoint-03-spatial-demand-candidate",
+      "package_name": "prediloom",
+      "package_version": "0.4.0rc1",
+      "license": "MIT"
+    },
+    "EvidenWeft-Archive": {
+      "url": "https://github.com/AporiFell/EvidenWeft-Archive",
+      "archive_branch": "checkpoints/checkpoint-03-spatial-demand-candidate",
+      "archive_commit": "eb328f32f003666927e16d163e98f1e875731953",
+      "bm01_root": "bm01",
+      "bm01_file_count": 171,
+      "bm01_total_bytes": 13001614,
+      "real_agent_runs_archived": 56,
+      "historical_archive_branches_untouched": [
+        "checkpoints/checkpoint-01-autonomous-observation",
+        "checkpoints/checkpoint-02-observation-economy"
+      ]
+    }
+  },
+  "archive_entrypoints": {
+    "manifest": "bm01/MANIFEST.json",
+    "provenance": "bm01/PROVENANCE.json",
+    "raw_to_public_map": "bm01/RAW_TO_PUBLIC_MAP.json",
+    "missing_and_excluded": "bm01/MISSING_AND_EXCLUDED_MATERIALS.md",
+    "observations_index": "bm01/observations/all_56_runs_index.json",
+    "so02_semantic_decomp": "bm01/evaluations/so02/so02_semantic_decomposition_and_cache_audit.json",
+    "so02_trace_replay_json": "bm01/evaluations/so02/so02_trace_replay_comparison.json",
+    "so02_offline_replay_report": "bm01/reports/SO02_OFFLINE_REPLAY_REPORT.md",
+    "so02_product_summary": "bm01/reports/SO02_PRODUCT_PERFORMANCE_SUMMARY.md",
+    "so02_experiment_plan": "bm01/plans/SO02_EXPERIMENT_PLAN.md",
+    "corpus_manifest_public": "bm01/corpus/TASK_MANIFEST.public.json",
+    "sealed_evaluation_lock": "bm01/evaluation_sealed/EVALUATION_LOCK.json",
+    "corpus_verify_script": "bm01/tools/verify_corpus_integrity.py",
+    "analyzer_script": "bm01/tools/analyze_bm01.py"
+  },
+  "synthetic_media_sha256": {
+    "M01_static_board": {
+      "path": "bm01/corpus/media/bm01_static_board.mp4",
+      "sha256": "35bfdcd557c7e1ab34f88e0b5734ec89fb6bba3784b7748267cb7919b2ad2dd1"
+    },
+    "M02_micro_transient": {
+      "path": "bm01/corpus/media/bm01_micro_transient.mp4",
+      "sha256": "715ea3af6764c31928ad7e93d9560023a9f81100ae8330389714b6a75e55f999"
+    },
+    "M03_occluded_swap": {
+      "path": "bm01/corpus/media/bm01_occluded_swap.mp4",
+      "sha256": "37a2d7874f1f0a409b982c28f66f0e1f61e57c4577e66963dede137494de36f2"
+    },
+    "M04_multi_relation": {
+      "path": "bm01/corpus/media/bm01_multi_relation.mp4",
+      "sha256": "7d051baac850663a6dadbdb4d30cb3ce1d0ce1c71498e23da8854ba8eae9f035"
+    },
+    "M05_camera_pan_local": {
+      "path": "bm01/corpus/media/bm01_camera_pan_local.mp4",
+      "sha256": "ed70378370061851906b8f4040b25470489888ebecfb8a60a98ba0b4affa6988"
+    },
+    "M06_same_endpoints_a": {
+      "path": "bm01/corpus/media/bm01_same_endpoints_a.mp4",
+      "sha256": "2b0b07fbf6b22d2e1e690c6821e182a2d51acd732b9c59d28b006e1b8085aac7"
+    },
+    "M07_same_endpoints_b": {
+      "path": "bm01/corpus/media/bm01_same_endpoints_b.mp4",
+      "sha256": "eca89fcc23bfc78e7345017738a8df5221b9206c17f5ed26282cbebf1716b52d"
+    },
+    "M08_long_monitor": {
+      "path": "bm01/corpus/media/bm01_long_monitor.mp4",
+      "sha256": "02ec5a0867074edfeca1fdf26059519f2f1e62edcc2ddcc0d09d817a80375799"
+    }
+  },
+  "excluded_external_media": {
+    "M09_real_bottle_flip": {
+      "source_url": "https://commons.wikimedia.org/wiki/File:Water_bottle_flipping.webm",
+      "creator": "LittleT889",
+      "license": "CC BY-SA 4.0",
+      "sha256": "9468eefac873f6c065b57c3f61f3d62ee89e35581881eedafb00c15092d72789"
+    }
+  },
+  "test_and_verification_entrypoints": {
+    "evidenweft_unittests": "python -m unittest discover -s EvidenWeft/tests -p \"test_*.py\" -v",
+    "prediloom_unittests": "python -m unittest discover -s PrediLoom/tests -p \"test_*.py\" -v",
+    "corpus_integrity": "python EvidenWeft-Archive/bm01/tools/verify_corpus_integrity.py",
+    "mcp_stdio_entry": "node dsh-visureach/video_observer_offline060/mcp_stdio.js <config.json> <authorized-media-dir>"
+  },
+  "competitors_frozen_external": {
+    "P1_dsh_video_storyboard": {
+      "url": "https://github.com/SAOS-3624/dsh-video-storyboard",
+      "version": "0.8.3",
+      "commit": "7fa3d7be93bbadda1699b602486e55bb7a9414eb"
+    },
+    "P2_watch_skill": {
+      "url": "https://github.com/oxbshw/watch-skill",
+      "version": "1.4.3",
+      "tag": "core-v1.4.3",
+      "commit": "f1317c8fe64744a606c31867b05fbbe3144268c6",
+      "pure_visual_isolation_wrapper": "bm01/tools/watch_skill_pure_visual_mcp.py"
+    }
+  }
+}
