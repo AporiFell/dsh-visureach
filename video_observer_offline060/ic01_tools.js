@@ -498,8 +498,10 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
       end: { type: 'number', description: 'Optional window end in seconds.' },
       bounds_pts: { type: 'array', items: { type: 'integer' }, description: 'Optional explicit [lo_pts, hi_pts] source range.' },
       roi: { type: 'array', items: { type: 'integer' }, description: 'Optional native [x, y, width, height] region filter.' },
-      dimensions: { type: 'array', items: { type: 'string', enum: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'] }, description: 'Optional explicit dimensions; when omitted only minimal demand-appropriate capability runs.' },
-      relations: { type: 'array', items: { type: 'string', enum: ['R0', 'R1', 'R3', 'R4', 'spatial'] }, description: 'Optional explicit relation families.' },
+      ranking_scope: { type: 'string', enum: ['roi_local', 'global_filtered'], description: 'Optional spatial ranking mode when roi is set: default "roi_local" computes guarded ROI with global registration and global area denominator (without out-of-ROI top-k crowding); pass "global_filtered" for full-frame global ranking filtered to ROI.' },
+      relation_spatial_mode: { type: 'string', enum: ['global', 'guarded_roi'], description: 'Optional calculation domain for R0/R1/R3 when roi is set (default "global"; R4/E always preserve full-frame global context). Guarded ROI alters local feature quotas and never silently replaces global R0/R3.' },
+      dimensions: { type: 'array', items: { type: 'string', enum: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'] }, description: 'Optional explicit dimensions; omit to let demand routing run minimal required capabilities.' },
+      relations: { type: 'array', items: { type: 'string', enum: ['R0', 'R1', 'R3', 'R4', 'E', 'spatial'] }, description: 'Optional explicit relation families. Pass ONLY when querying pairwise object motion, point-pair distance separation, reference-plane compensation, or evolution; omit for simple state, color, text, or boundary change queries.' },
       known_pts: { type: 'array', items: { type: 'integer' }, description: 'Optional source PTS already inspected.' },
       lookup_only: { type: 'boolean', description: 'If true, read existing cached computations only without launching new computation.' },
       page_size: { type: 'integer', description: 'Max candidate rows to preview (1..24, default 8).' },
@@ -549,17 +551,28 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
         reqDims = ['D2'].filter((d) => !disabled.has(d))
       }
       if (Array.isArray(args.relations) && args.relations.length > 0) {
-        reqRels = [...new Set(args.relations)].filter((r) => enabledRels.has(r))
+        const requestedExplicit = [...new Set(args.relations)]
+        const disabledExplicit = requestedExplicit.filter((r) => !enabledRels.has(r))
+        if (disabledExplicit.length > 0) {
+          throw new Error(`Explicitly requested relations disabled in source binding: ${disabledExplicit.join(', ')}`)
+        }
+        reqRels = requestedExplicit
       } else if (/(relation|interaction|spatial|evolution|contact|关系|交互|演化|接触)/.test(rawText) && args.lookup_only !== true) {
         // Only run lightweight spatial relation channel when explicitly requested by wording, preserving uncomputed remainder.
         reqRels = ['spatial'].filter((r) => enabledRels.has(r))
       }
+
+      const rankingScope = args.roi ? (args.ranking_scope === 'global_filtered' ? 'global_filtered' : 'roi_local') : 'global_filtered'
+      const relationSpatialMode = args.relation_spatial_mode === 'guarded_roi' ? 'guarded_roi' : 'global'
 
       const scoped = (reqDims.length || reqRels.length) && bounds
         ? await prepare(b, {
           dimensions: reqDims.length ? reqDims : false,
           relations: reqRels,
           bounds,
+          roi: args.roi,
+          rankingScope,
+          relationSpatialMode,
           lookupOnly: args.lookup_only === true,
         }, exec.signal)
         : b
@@ -570,7 +583,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
       const [loPts, hiPts] = bounds ?? [0, -1]
       const nativeW = b.manifest.probe?.width ?? 1
       const nativeH = b.manifest.probe?.height ?? 1
-      const analysisSize = scoped.catalog?.analysis_size ?? [320, 180]
+      const analysisSize = scoped.catalog?.analysis_size ?? [320, Math.max(8, Math.round((nativeH * 320) / nativeW))]
       const scaleX = analysisSize[0] / nativeW
       const scaleY = analysisSize[1] / nativeH
       const roiAnalysis = args.roi
@@ -587,7 +600,8 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
         if (!obs.length && row.observations?.length) continue
         if (roiAnalysis) {
           const matchingObs = obs.filter((o) => Array.isArray(o.region_xywh_analysis) && boxesOverlap(roiAnalysis, o.region_xywh_analysis))
-          if (obs.length && matchingObs.length === 0) {
+          const hasGlobalReqObs = obs.some((o) => o.region_xywh_analysis == null && reqDims.includes(o.dimension_id))
+          if (obs.length && matchingObs.length === 0 && !hasGlobalReqObs) {
             outsideRoiCount += 1
             continue
           }
@@ -606,11 +620,55 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
         })
       }
 
+      const relSummary = {}
+      if (reqRels.length > 0 && scoped.relationEvidence?.per_pts) {
+        const seenIds = new Set()
+        const roiHits = []
+        const byChanTotal = {}
+        const byChanRoi = {}
+        const pointInRoi = (pt) => Array.isArray(pt) && pt.length >= 2 && pt[0] >= roiAnalysis[0] && pt[0] <= roiAnalysis[0] + roiAnalysis[2] && pt[1] >= roiAnalysis[1] && pt[1] <= roiAnalysis[1] + roiAnalysis[3]
+        for (const rows of Object.values(scoped.relationEvidence.per_pts)) {
+          for (const r of rows) {
+            if (!reqRels.includes(r.channel) || seenIds.has(r.id)) continue
+            if (bounds && (r.pts[0] > hiPts || r.pts[1] < loPts)) continue
+            seenIds.add(r.id)
+            byChanTotal[r.channel] = (byChanTotal[r.channel] ?? 0) + 1
+            let inRoi = !roiAnalysis
+            if (roiAnalysis) {
+              if (r.channel === 'R0') {
+                inRoi = (r.measurement?.before ?? []).some(pointInRoi)
+              } else {
+                const pos = r.measurement?.geometry?.positions?.[0] ?? []
+                inRoi = pos.some(pointInRoi)
+              }
+            }
+            if (inRoi) {
+              byChanRoi[r.channel] = (byChanRoi[r.channel] ?? 0) + 1
+              if (roiHits.length < pageSize) {
+                roiHits.push({ id: r.id, channel: r.channel, pts: r.pts, root: r.root })
+              }
+            }
+          }
+        }
+        relSummary.total_in_window_by_channel = byChanTotal
+        relSummary.roi_matching_by_channel = byChanRoi
+        relSummary.sample_routes = roiHits
+        if (reqRels.includes('E')) {
+          relSummary.evolution_records = (scoped.relationEvidence.evolution ?? []).filter((e) => !bounds || (e.pts[0] <= hiPts && e.pts.at(-1) >= loPts)).length
+        }
+      }
+
       const records = await b.ledger.read()
       const deliveredEv = evidence(records, b.manifest.video_sha256)
         .filter((e) => e.seconds >= lo && e.seconds <= hi)
         .map((e) => ({ evidence_id: e.evidence_id, pts: e.pts, seconds: e.seconds, source_frame: e.source_frame }))
       const persistedScope = await readComputedScope(b)
+      const catCov = scoped.demand?.coverage?.catalogue
+      const relCov = scoped.demand?.coverage?.relations
+      const actualRegionAnalysis = catCov?.actual_computed_region_analysis_xywh ?? relCov?.actual_computed_region_analysis_xywh ?? (args.roi ? null : [0, 0, analysisSize[0], analysisSize[1]])
+      const actualRegionNative = catCov?.actual_computed_region_native_xywh ?? relCov?.actual_computed_region_native_xywh ?? (args.roi ? null : [0, 0, nativeW, nativeH])
+      const supportNeighborhoodPx = catCov?.support_neighborhood_px ?? relCov?.support_neighborhood_px ?? 0
+      const globalSharedContext = [...new Set([...(catCov?.global_shared_context ?? []), ...(relCov?.global_shared_context ?? [])])]
       const isDynamic = Boolean(config._deferredTools?.size)
       const routeState = (toolName, fallbackCap) => {
         if (!isDynamic || !config._deferredTools?.has(toolName) || config._isToolActive?.(exec, toolName)) {
@@ -635,7 +693,15 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
         computed_scope: {
           bounds_pts: bounds,
           range_seconds: [lo, hi],
+          output_roi_native_xywh: args.roi ?? null,
           roi_native_xywh: args.roi ?? null,
+          actual_computed_region_native_xywh: actualRegionNative,
+          actual_computed_region_analysis_xywh: actualRegionAnalysis,
+          support_neighborhood_px: supportNeighborhoodPx,
+          global_shared_context: globalSharedContext,
+          ranking_scope: catCov?.ranking_scope ?? rankingScope,
+          parity_with_global_filtered: catCov?.parity_with_global_filtered ?? (rankingScope === 'global_filtered'),
+          ...(relCov?.relation_spatial_scope ? { relation_spatial_scope: relCov.relation_spatial_scope } : {}),
           lookup_only: args.lookup_only === true,
           demand_cache_hit: scoped.demand?.cache_hit ?? null,
           ...(scoped.demand?.coverage ? { demand_coverage: scoped.demand.coverage } : {}),
@@ -644,6 +710,9 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
         uncomputed_scope: {
           uncomputed_dimensions: persistedScope.uncomputed_dimensions,
           uncomputed_relations: persistedScope.uncomputed_relations,
+          outside_roi_note: args.roi && (catCov?.ranking_scope === 'roi_local')
+            ? `Spatial dimensions (${reqDims.filter((d) => ['D1', 'D2', 'D3'].includes(d)).join(', ') || 'none'}) evaluated inside ROI + ${supportNeighborhoodPx}px guard band; regions outside actual_computed_region remain uncomputed unless previously requested.`
+            : (args.roi ? 'Global-context dimensions evaluated across full frame then filtered to output ROI.' : 'Full-frame spatial domain inside requested bounds.'),
           outside_window_note: bounds ? `Query bounded to PTS [${bounds[0]}, ${bounds[1]}]; earlier/later intervals untouched unless previously computed.` : 'Empty time bounds.',
         },
         candidates: {
@@ -652,6 +721,7 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
           outside_roi_filtered_count: outsideRoiCount,
           items: windowMatches.slice(0, pageSize),
         },
+        ...(reqRels.length > 0 ? { relation_candidates: relSummary } : {}),
         delivered_in_window: {
           count: deliveredEv.length,
           items: deliveredEv.slice(0, 16),

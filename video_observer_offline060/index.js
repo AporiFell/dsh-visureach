@@ -238,7 +238,9 @@ async function readComputedScope(binding) {
   }
   const reqRoot = join(root, 'requests')
   const compDims = new Set()
+  const fullFrameDims = new Set()
   const compRels = new Set()
+  const roiScopes = []
   let reqCount = 0
   if (existsSync(reqRoot)) {
     const entries = await readdir(reqRoot, { withFileTypes: true }).catch(() => [])
@@ -249,7 +251,23 @@ async function readComputedScope(binding) {
       try {
         const pkt = JSON.parse(await readFile(compFile, 'utf8'))
         reqCount += 1
-        for (const d of pkt?.catalogue?.coverage?.capabilities ?? []) compDims.add(d)
+        const catCov = pkt?.catalogue?.coverage
+        if (catCov) {
+          for (const d of catCov.capabilities ?? []) compDims.add(d)
+          if (catCov.ranking_scope === 'roi_local' && catCov.roi_native_xywh) {
+            roiScopes.push({
+              dimensions: catCov.capabilities ?? [],
+              roi_native_xywh: catCov.roi_native_xywh,
+              actual_computed_region_native_xywh: catCov.actual_computed_region_native_xywh ?? null,
+              ranking_scope: catCov.ranking_scope,
+            })
+            for (const d of catCov.capabilities ?? []) {
+              if (['D4', 'D5', 'D6'].includes(d)) fullFrameDims.add(d)
+            }
+          } else {
+            for (const d of catCov.capabilities ?? []) fullFrameDims.add(d)
+          }
+        }
         for (const r of pkt?.relations?.coverage?.capabilities ?? []) compRels.add(r)
       } catch {
         // Ignore unreadable incomplete receipts
@@ -260,6 +278,8 @@ async function readComputedScope(binding) {
     analysis_status: binding.manifest.analysis_status ?? 'unknown',
     request_receipt_count: reqCount,
     computed_dimensions: [...compDims].sort(),
+    full_frame_computed_dimensions: [...fullFrameDims].sort(),
+    roi_scoped_computations: roiScopes,
     uncomputed_dimensions: allDims.filter((d) => !compDims.has(d)),
     computed_relations: [...compRels].sort(),
     uncomputed_relations: allRels.filter((r) => !compRels.has(r)),

@@ -49,7 +49,21 @@ export async function resolveDemand(binding, plan, { config, signal, bridge, cat
   await plan.verify?.(binding)
   const capabilityOnly = config.demandScope === 'capability'
   const bounds = capabilityOnly ? undefined : plan.bounds
-  const spec = { dimensions, relations, bounds_pts: bounds, wave: Boolean(plan.wave), analysis_rasters: Boolean(plan.rasters) }
+  const rankingScope = plan.roi && plan.rankingScope !== 'global_filtered' ? 'roi_local' : 'global_filtered'
+  const relationSpatialMode = plan.relationSpatialMode === 'guarded_roi' ? 'guarded_roi' : 'global'
+  const includeRoiInSpec = Boolean(plan.roi && !capabilityOnly && (rankingScope === 'roi_local' || (relations.length && relationSpatialMode === 'guarded_roi')))
+  const spec = {
+    dimensions,
+    relations,
+    bounds_pts: bounds,
+    wave: Boolean(plan.wave),
+    analysis_rasters: Boolean(plan.rasters),
+    ...(includeRoiInSpec ? {
+      roi: plan.roi,
+      ranking_scope: rankingScope,
+      ...(relations.length && relationSpatialMode !== 'global' ? { relation_spatial_mode: relationSpatialMode } : {}),
+    } : {}),
+  }
   // The B control reuses repeated capability requests, with separate working
   // sets per capability so cross-capability roots are measured independently.
   if (capabilityOnly) source.demand_cache_dir = join(source.demand_cache_dir, 'capability', [

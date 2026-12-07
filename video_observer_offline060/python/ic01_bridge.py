@@ -396,12 +396,19 @@ def _demand_compute(req):
     out = Path(req["out"])
     out.mkdir(parents=True, exist_ok=True)
     storage = Path(req["demand_cache_dir"])
+    shared_rasters = {}
+    shared_grays = {}
+    motion_cache = {}
     result = {}
+    both_pipelines = bool((req.get("dimensions") or req.get("wave")) and req.get("relations"))
     if req.get("dimensions") or req.get("wave"):
         result["catalogue"] = index_demand_source(
             req["video"], out, runtime_root=PLUGIN_ROOT, source_binding=binding,
             dimensions=req["dimensions"], bounds_pts=req.get("bounds_pts"), cache_dir=storage,
             include_wave=req.get("wave", False), keep_analysis=req.get("analysis_rasters", False),
+            roi=req.get("roi"), ranking_scope=req.get("ranking_scope", "global_filtered"),
+            shared_rasters=shared_rasters, shared_grays=shared_grays, motion_cache=motion_cache,
+            dual_formats=both_pipelines,
         )
     else:
         write_json(out / "manifest.json", source)
@@ -412,6 +419,8 @@ def _demand_compute(req):
             enabled_evolution_arms=tuple(d for d in source["enabled_relations"] if d in ("R3", "R4")),
             include_catalogue_addresses="E" in req["relations"] and req.get("bounds_pts") is None
             and set(req.get("dimensions", ())) == set(DIMENSIONS) - set(source["disabled_dimensions"]),
+            shared_rasters=shared_rasters, shared_grays=shared_grays,
+            roi=req.get("roi"), relation_spatial_mode=req.get("relation_spatial_mode", "global"),
         )
     write_json(out / "complete.json", result)
     return {"ok": True}
