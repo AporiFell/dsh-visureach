@@ -583,6 +583,172 @@ export function installExtensions(ctx, config, backend) {
     }, { schema: { type: 'object', properties: {description: text, images: backend.imageArraySchema}, required: ['description', 'images'] },
       render: (_, value) => [{ type: 'text', text: value.description }, ...value.images.map(backend.imageBlock)] })
 
+  if (config.derivedImages !== false) tool('evidence_view_pack',
+    'Pack 1..24 localized ROIs across one or more previously delivered originals into native 1:1 (default scale=1) or explicitly scaled (scale>1) composite PNG panels with chronological headers and full parent citation traceability. Separate single-frame evidence_crop remains available. PNG pixel losslessness reflects raster encoding only, never model visual comprehension equivalence.',
+    {
+      views: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 24,
+        items: {
+          type: 'object',
+          properties: {
+            evidence_id: text,
+            pts: integer,
+            native_xywh: box,
+            label: text,
+          },
+          required: ['native_xywh'],
+        },
+        description: 'List of localized ROIs on previously delivered originals (supply evidence_id or delivered pts + native_xywh).',
+      },
+      scale: { ...number, description: 'Scale factor >= 1. Default 1 preserves exact 1:1 native pixel fidelity; set > 1 (e.g. 2 or 3) for explicit magnified composite.' },
+      sort_by: { type: 'string', enum: ['chronological', 'input_order'], description: 'Default chronological sorts views by true source PTS.' },
+      max_panel_width: { ...integer, description: 'Optional max composite panel width in pixels (default 1920, max 4096).' },
+      max_panel_height: { ...integer, description: 'Optional max composite panel height in pixels (default 1080, max 4096).' },
+      reason: text,
+    },
+    ['views', 'reason'],
+    async (b, a, exec) => {
+      await backend.assertImageRoute(exec)
+      const scale = a.scale ?? 1
+      if (!Number.isFinite(scale) || scale < 1 || !String(a.reason ?? '').trim()) {
+        throw new Error('Provide a reason and a finite scale of at least 1.')
+      }
+      if (!Array.isArray(a.views) || a.views.length === 0 || a.views.length > 24) {
+        throw new Error('Provide between 1 and 24 views in evidence_view_pack.')
+      }
+      const delivered = backend.evidence(await b.ledger.read(), b.manifest.video_sha256)
+      const byEvId = new Map(delivered.map((r) => [r.evidence_id, r]))
+      const byPts = new Map(delivered.map((r) => [r.pts, r]))
+      const maxW = b.manifest.probe?.width ?? b.manifest.width
+      const maxH = b.manifest.probe?.height ?? b.manifest.height
+
+      const resolvedItems = []
+      const pathByPts = new Map()
+      for (const [idx, v] of a.views.entries()) {
+        const parent = v.evidence_id ? byEvId.get(v.evidence_id) : (Number.isSafeInteger(v.pts) ? byPts.get(v.pts) : null)
+        if (!parent) {
+          throw new Error(`View[${idx}] references an undelivered original; deliver the frame first via delivery_request or source_resample.`)
+        }
+        if (!Array.isArray(v.native_xywh) || v.native_xywh.length !== 4 || !v.native_xywh.every(Number.isSafeInteger)) {
+          throw new Error(`View[${idx}] must pass 4 integer native_xywh coordinates.`)
+        }
+        const [nx, ny, w, h] = v.native_xywh
+        if (nx < 0 || ny < 0 || w < 1 || h < 1 || (maxW && nx + w > maxW) || (maxH && ny + h > maxH)) {
+          throw new Error(`Crop [${nx}, ${ny}, ${w}, ${h}] on view[${idx}] is outside the native image (${maxW}x${maxH}); coordinates are never silently clamped.`)
+        }
+        const frame = await exact(b, exec, parent.pts)
+        let path = pathByPts.get(frame.pts)
+        if (!path) {
+          path = await backend.native(b, frame, exec.signal)
+          if (digest(await readFile(path)) !== parent.png_sha256) throw new Error('Original does not match the parent image hash.')
+          pathByPts.set(frame.pts, path)
+        }
+        resolvedItems.push({
+          input_index: idx,
+          path,
+          parent_evidence_id: parent.evidence_id,
+          parent_png_sha256: parent.png_sha256,
+          pts: frame.pts,
+          seconds: frame.seconds,
+          source_frame: frame.source_frame,
+          time_base: frame.time_base,
+          native_xywh: v.native_xywh,
+          ...(v.label ? { label: String(v.label).slice(0, 48) } : {}),
+        })
+      }
+      if ((a.sort_by ?? 'chronological') === 'chronological') {
+        resolvedItems.sort((x, y) => (x.pts - y.pts) || (x.input_index - y.input_index))
+      }
+
+      const temp = await mkdtemp(join(tmpdir(), 'observer_pack_'))
+      try {
+        const packOut = join(temp, 'panels')
+        const status = await compute(b, exec, 'crop_pack', {
+          items: resolvedItems,
+          scale,
+          max_panel_width: a.max_panel_width ?? 1920,
+          max_panel_height: a.max_panel_height ?? 1080,
+          out_dir: packOut,
+        })
+        if (status.status !== 'completed') throw new Error(status.reason ?? 'evidence_view_pack did not complete.')
+
+        const packId = 'pack-' + randomUUID()
+        const images = []
+        const panelRecords = []
+        const allTiles = []
+        let totalPixels = 0
+        let totalBytes = 0
+        let worstDiff = 0
+        let worstMae = 0
+
+        for (const panel of status.panels) {
+          const bytes = await readFile(panel.path)
+          const ref = await backend.attach(bytes, `viewpack_${panel.panel_index}.png`)
+          if (ref.width !== panel.width || ref.height !== panel.height) {
+            throw new Error(`Host changed viewpack_${panel.panel_index}.png dimensions (${ref.width}x${ref.height} != ${panel.width}x${panel.height}).`)
+          }
+          images.push(ref)
+          totalPixels += panel.pixel_count
+          totalBytes += ref.bytes
+          const attSha = ref.attachmentId.slice('sha256:'.length)
+          const tilesWithIds = panel.tiles.map((t) => {
+            worstDiff = Math.max(worstDiff, t.pixel_parity_max_diff ?? 0)
+            worstMae = Math.max(worstMae, t.pixel_parity_mae ?? 0)
+            return {
+              derived_id: 'derived-' + randomUUID(),
+              panel_index: panel.panel_index,
+              attachment_sha256: attSha,
+              ...t,
+            }
+          })
+          allTiles.push(...tilesWithIds)
+          panelRecords.push({
+            panel_index: panel.panel_index,
+            attachment_sha256: attSha,
+            attachment_id: ref.attachmentId,
+            requested_width: panel.width,
+            requested_height: panel.height,
+            host_delivered_width: ref.width,
+            host_delivered_height: ref.height,
+            host_delivered_bytes: ref.bytes,
+            pixel_count: panel.pixel_count,
+            tile_count: tilesWithIds.length,
+          })
+        }
+
+        const payload = {
+          event: 'derived_view_pack',
+          pack_id: packId,
+          video_sha256: b.manifest.video_sha256,
+          scale,
+          mode: scale === 1 ? 'native_1x_composite' : 'explicit_scaled_composite',
+          panel_count: images.length,
+          tile_count: allTiles.length,
+          unique_parent_count: pathByPts.size,
+          total_bytes: totalBytes,
+          total_pixels: totalPixels,
+          pixel_parity_max_diff: worstDiff,
+          pixel_parity_max_mae: worstMae,
+          host_attachment_dimensions_verified: true,
+          panels: panelRecords,
+          tiles: allTiles,
+          reason: a.reason,
+          scope: 'Derived composite views of known parent regions (allowed scope: visual_region); never newly watched originals. PNG pixel parity does not imply model visual comprehension equivalence. Use delivery_request(pts=[...]) for standalone full originals.',
+          at: new Date().toISOString(),
+        }
+        await b.ledger.append(payload)
+        return { description: JSON.stringify(payload), images }
+      } finally {
+        await rm(temp, { recursive: true, force: true })
+      }
+    },
+    {
+      schema: { type: 'object', properties: { description: text, images: backend.imageArraySchema }, required: ['description', 'images'] },
+      render: (_, value) => [{ type: 'text', text: value.description }, ...value.images.map(backend.imageBlock)],
+    })
+
   if (config.observationRecords !== false) tool('observation_dispute',
     'List or append a competing evidence interpretation on an immutable observation revision. It does not rewrite a finding. Use observation_record to revise after checking the alternatives.',
     { revision_id: text, evidence_ids: list(text), reason: text, cursor: integer, page_size: integer }, ['revision_id'], async (b, a) => {

@@ -215,7 +215,7 @@
       "related": [
         { "id": "overview.directory_help", "relation": "activate_tools", "reason": "Pass returned capability_ids to observer_guide to inspect schemas or activate on-demand tools in C-dynamic." }
       ],
-      "tools": ["requirement_query", "requirement_expand"],
+      "tools": ["requirement_query", "requirement_expand", "observation_query"],
       "direct_access": true,
       "delivers_images": false,
       "kind": "ic01",
@@ -905,7 +905,7 @@
         { "id": "observation_ledger.source_integrity_verify", "relation": "verify_parent", "reason": "Re-verify parent original integrity via claim_verify." },
         { "id": "observation_ledger.citation_scope", "relation": "check_scope", "reason": "Inspect derived citation scope via evidence_reference." }
       ],
-      "tools": ["evidence_crop"],
+      "tools": ["evidence_crop", "evidence_view_pack"],
       "direct_access": false,
       "delivers_images": true,
       "kind": "formal"
@@ -1511,6 +1511,38 @@
       "capability_ids": ["original_access.localized_crop"],
       "related_capabilities": ["observation_ledger.source_integrity_verify", "observation_ledger.citation_scope"],
       "known_limits": "Max output 4096x4096 and <=12,000,000 px^2; allowed scope is visual_region only."
+    },
+    "evidence_view_pack": {
+      "module": "original_access",
+      "kind": "formal",
+      "registration_condition": "config.integration !== false && config.derivedImages !== false",
+      "delivers_images": true,
+      "image_kind": "derived_crop",
+      "requires_prior": ["video_open", "delivered ev-* evidence_id or delivered pts", "image-capable LLM route"],
+      "when": "Pack 1..24 localized ROIs across one or more delivered originals into native 1:1 (default scale=1) or explicitly scaled (scale>1) chronological panels.",
+      "example": { "views": [{ "evidence_id": "$ev0", "native_xywh": "$region" }], "scale": 1, "reason": "Compare local region over multiple timestamps." },
+      "recovery": "Deliver each parent original first via delivery_request/source_resample and pass valid integer coordinates inside the native image.",
+      "next_suggested_tool": "delivery_request",
+      "boundary": "Derived composite views of parent regions (allowed scope: visual_region); PNG pixel parity does not imply model visual comprehension equivalence.",
+      "capability_ids": ["original_access.localized_crop"],
+      "related_capabilities": ["original_access.direct_pts_delivery", "observation_ledger.citation_scope"],
+      "known_limits": "Max 24 views per call, each panel <=4096x4096 and <=12,000,000 px^2; does not count as newly watched originals."
+    },
+    "observation_query": {
+      "module": "overview",
+      "kind": "ic01",
+      "registration_condition": "ic01=true",
+      "delivers_images": false,
+      "image_kind": "none",
+      "requires_prior": ["video_open"],
+      "when": "Goal-oriented zero-image entry point to query candidate intervals/ROIs without memorizing internal dimension names (runs only requested scope on demand).",
+      "example": { "goal": "Locate state change in corner ROI", "start": 5.0, "end": 12.0, "roi": [620, 88, 340, 190] },
+      "recovery": "Optionally specify start/end seconds or bounds_pts; empty or uncomputed scope never implies non-existence.",
+      "next_suggested_tool": "delivery_request",
+      "boundary": "Returns computed_scope, uncomputed_scope, candidates, and further_investigation routes without automatic full computation or images.",
+      "capability_ids": ["overview.requirement_discovery"],
+      "related_capabilities": ["overview.directory_help", "original_access.direct_pts_delivery", "original_access.localized_crop"],
+      "known_limits": "Does not force fixed intents or run D1-D6 full sweeps by default."
     },
     "observation_dispute": {
       "module": "ledger_and_verification",

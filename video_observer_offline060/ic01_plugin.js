@@ -24,6 +24,7 @@ export const IC01_CORE_AUTONOMOUS_TOOLS = new Set([
   'source_resample',
   'evidence_list',
   'observer_guide',
+  'observation_query',
   'requirement_query',
   'requirement_expand',
 ])

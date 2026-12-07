@@ -54,7 +54,7 @@ function session(exec) {
 }
 export const ic01ScopeId = (exec) => session(exec).id
 
-export function installIc01Tools(tool, config, { bindingFor, assertSource, prepare, amr = null, runPython }) {
+export function installIc01Tools(tool, config, { bindingFor, assertSource, prepare, selection, ptsRange, evidence, readComputedScope, amr = null, runPython }) {
   async function source(exec, prepared) {
     let b
     try {
@@ -97,6 +97,8 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
     evidence_graph: 'spatial_relation_evidence.object_relation_graph',
     state_chain: 'spatial_relation_evidence.state_chain',
     evidence_detail: 'scope_refinement.stored_result_detail',
+    evidence_crop: 'original_access.localized_crop',
+    evidence_view_pack: 'original_access.localized_crop',
   }
 
   const PL_OPTION_CAPABILITIES = {
@@ -485,6 +487,189 @@ export function installIc01Tools(tool, config, { bindingFor, assertSource, prepa
   )
 
   if (amr) amr.installTools(tool)
+
+  tool(
+    'observation_query',
+    'Goal-oriented zero-image entry over the bound video without requiring internal dimension or algorithm names. Evaluates only the requested window/ROI on demand (never full D1-D6 by default), returning computed_scope, uncomputed_scope, candidates, already delivered evidence in range, and further_investigation routes. Supports any free-text goal/intent.',
+    {
+      goal: { type: 'string', description: 'Free-text observation question or target.' },
+      intent: { type: 'string', description: 'Optional open intent hint (not limited to a fixed set; examples: change_screen, boundary_localization, motion_separation, relation_evolution, static_readout, or any phrase).' },
+      start: { type: 'number', description: 'Optional window start in seconds.' },
+      end: { type: 'number', description: 'Optional window end in seconds.' },
+      bounds_pts: { type: 'array', items: { type: 'integer' }, description: 'Optional explicit [lo_pts, hi_pts] source range.' },
+      roi: { type: 'array', items: { type: 'integer' }, description: 'Optional native [x, y, width, height] region filter.' },
+      dimensions: { type: 'array', items: { type: 'string', enum: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'] }, description: 'Optional explicit dimensions; when omitted only minimal demand-appropriate capability runs.' },
+      relations: { type: 'array', items: { type: 'string', enum: ['R0', 'R1', 'R3', 'R4', 'spatial'] }, description: 'Optional explicit relation families.' },
+      known_pts: { type: 'array', items: { type: 'integer' }, description: 'Optional source PTS already inspected.' },
+      lookup_only: { type: 'boolean', description: 'If true, read existing cached computations only without launching new computation.' },
+      page_size: { type: 'integer', description: 'Max candidate rows to preview (1..24, default 8).' },
+    },
+    [],
+    async (exec, args = {}) => {
+      const b = bindingFor(exec)
+      await assertSource(b)
+      const disabled = new Set(b.manifest.disabled_dimensions ?? [])
+      const enabledRels = new Set(b.manifest.enabled_relations ?? [])
+
+      let lo = b.manifest.start
+      let hi = b.manifest.end
+      let bounds = null
+      if (Array.isArray(args.bounds_pts) && args.bounds_pts.length === 2 && args.bounds_pts.every(Number.isSafeInteger)) {
+        const [a0, a1] = args.bounds_pts[0] <= args.bounds_pts[1] ? args.bounds_pts : [args.bounds_pts[1], args.bounds_pts[0]]
+        bounds = [a0, a1]
+        const hitLo = b.manifest.pool.find((r) => r.pts >= a0)
+        const hitHi = b.manifest.pool.findLast((r) => r.pts <= a1)
+        if (hitLo) lo = hitLo.seconds
+        if (hitHi) hi = hitHi.seconds
+      } else {
+        const sel = selection(b, args.start, args.end)
+        lo = sel.lo
+        hi = sel.hi
+        bounds = ptsRange(b, lo, hi)
+      }
+
+      if (args.roi !== undefined) {
+        const a = args.roi
+        const { width, height } = b.manifest.probe
+        if (!Array.isArray(a) || a.length !== 4 || !a.every(Number.isSafeInteger) || a[0] < 0 || a[1] < 0 || a[2] < 1 || a[3] < 1 || a[0] + a[2] > width || a[1] + a[3] > height) {
+          throw new Error(`roi must be integer [x,y,width,height] inside ${width}x${height}; coordinates are never clamped.`)
+        }
+      }
+
+      const rawText = `${args.intent ?? ''} ${args.goal ?? ''}`.toLowerCase()
+      let reqDims
+      let reqRels = []
+      if (Array.isArray(args.dimensions) && args.dimensions.length > 0) {
+        reqDims = [...new Set(args.dimensions)].filter((d) => !disabled.has(d))
+      } else if (/(static|readout|ocr|text|anchor|board|静态|读数|字幕)/.test(rawText)) {
+        reqDims = ['D6'].filter((d) => !disabled.has(d))
+      } else if (/(camera|pan|shake|motion|shift|parallax|运镜|平移|晃动|位移)/.test(rawText)) {
+        reqDims = ['D2', 'D4'].filter((d) => !disabled.has(d))
+      } else {
+        reqDims = ['D2'].filter((d) => !disabled.has(d))
+      }
+      if (Array.isArray(args.relations) && args.relations.length > 0) {
+        reqRels = [...new Set(args.relations)].filter((r) => enabledRels.has(r))
+      } else if (/(relation|interaction|spatial|evolution|contact|关系|交互|演化|接触)/.test(rawText) && args.lookup_only !== true) {
+        // Only run lightweight spatial relation channel when explicitly requested by wording, preserving uncomputed remainder.
+        reqRels = ['spatial'].filter((r) => enabledRels.has(r))
+      }
+
+      const scoped = (reqDims.length || reqRels.length) && bounds
+        ? await prepare(b, {
+          dimensions: reqDims.length ? reqDims : false,
+          relations: reqRels,
+          bounds,
+          lookupOnly: args.lookup_only === true,
+        }, exec.signal)
+        : b
+
+      const knownSet = new Set((args.known_pts ?? []).filter(Number.isSafeInteger))
+      const pageSize = Math.max(1, Math.min(24, Number(args.page_size) || 8))
+      const catalogFrames = scoped.catalog?.frames ?? []
+      const [loPts, hiPts] = bounds ?? [0, -1]
+      const nativeW = b.manifest.probe?.width ?? 1
+      const nativeH = b.manifest.probe?.height ?? 1
+      const analysisSize = scoped.catalog?.analysis_size ?? [320, 180]
+      const scaleX = analysisSize[0] / nativeW
+      const scaleY = analysisSize[1] / nativeH
+      const roiAnalysis = args.roi
+        ? [args.roi[0] * scaleX, args.roi[1] * scaleY, args.roi[2] * scaleX, args.roi[3] * scaleY]
+        : null
+      const boxesOverlap = (a, bBox) => a[0] < bBox[0] + bBox[2] && bBox[0] < a[0] + a[2] && a[1] < bBox[1] + bBox[3] && bBox[1] < a[1] + a[3]
+
+      const windowMatches = []
+      let knownExcludedCount = 0
+      let outsideRoiCount = 0
+      for (const row of catalogFrames) {
+        if (bounds && (row.pts < loPts || row.pts > hiPts)) continue
+        const obs = (row.observations ?? []).filter((o) => !reqDims.length || reqDims.includes(o.dimension_id) || o.dimension_id === 'D6')
+        if (!obs.length && row.observations?.length) continue
+        if (roiAnalysis) {
+          const matchingObs = obs.filter((o) => Array.isArray(o.region_xywh_analysis) && boxesOverlap(roiAnalysis, o.region_xywh_analysis))
+          if (obs.length && matchingObs.length === 0) {
+            outsideRoiCount += 1
+            continue
+          }
+        }
+        if (knownSet.has(row.pts)) {
+          knownExcludedCount += 1
+          continue
+        }
+        windowMatches.push({
+          frame_id: row.frame_id,
+          pts: row.pts,
+          seconds: row.t,
+          source_frame: row.source_frame,
+          dimensions: [...new Set(obs.map((o) => o.dimension_id))],
+          regions_analysis_xywh: obs.map((o) => o.region_xywh_analysis).filter(Boolean).slice(0, 3),
+        })
+      }
+
+      const records = await b.ledger.read()
+      const deliveredEv = evidence(records, b.manifest.video_sha256)
+        .filter((e) => e.seconds >= lo && e.seconds <= hi)
+        .map((e) => ({ evidence_id: e.evidence_id, pts: e.pts, seconds: e.seconds, source_frame: e.source_frame }))
+      const persistedScope = await readComputedScope(b)
+      const isDynamic = Boolean(config._deferredTools?.size)
+      const routeState = (toolName, fallbackCap) => {
+        if (!isDynamic || !config._deferredTools?.has(toolName) || config._isToolActive?.(exec, toolName)) {
+          return { tool: toolName, status: 'active_in_session' }
+        }
+        return {
+          tool: toolName,
+          status: 'on_demand',
+          activate_via: { tool: 'observer_guide', arguments: { capability: TOOL_CAPABILITY[toolName] ?? fallbackCap } },
+        }
+      }
+
+      return {
+        status: 'completed',
+        query_understanding: {
+          goal: args.goal ?? null,
+          intent: args.intent ?? 'open',
+          not_restricted_to_enum: true,
+          mapped_dimensions: reqDims,
+          mapped_relations: reqRels,
+        },
+        computed_scope: {
+          bounds_pts: bounds,
+          range_seconds: [lo, hi],
+          roi_native_xywh: args.roi ?? null,
+          lookup_only: args.lookup_only === true,
+          demand_cache_hit: scoped.demand?.cache_hit ?? null,
+          ...(scoped.demand?.coverage ? { demand_coverage: scoped.demand.coverage } : {}),
+          ...persistedScope,
+        },
+        uncomputed_scope: {
+          uncomputed_dimensions: persistedScope.uncomputed_dimensions,
+          uncomputed_relations: persistedScope.uncomputed_relations,
+          outside_window_note: bounds ? `Query bounded to PTS [${bounds[0]}, ${bounds[1]}]; earlier/later intervals untouched unless previously computed.` : 'Empty time bounds.',
+        },
+        candidates: {
+          total_matching: windowMatches.length,
+          known_pts_excluded_count: knownExcludedCount,
+          outside_roi_filtered_count: outsideRoiCount,
+          items: windowMatches.slice(0, pageSize),
+        },
+        delivered_in_window: {
+          count: deliveredEv.length,
+          items: deliveredEv.slice(0, 16),
+        },
+        further_investigation: [
+          routeState('delivery_request', 'original_access.direct_pts_delivery'),
+          routeState('source_resample', 'original_access.interval_resample'),
+          routeState('evidence_view_pack', 'original_access.localized_crop'),
+          routeState('evidence_crop', 'original_access.localized_crop'),
+          routeState('visual_compare', 'spatial_relation_evidence.pair_measurement'),
+          routeState('compare_object_views', 'spatial_relation_evidence.local_roi_comparison'),
+          routeState('relation_figure2', 'spatial_relation_evidence.figure_graph'),
+          routeState('amr_scope', 'scope_refinement.amr_tree_query'),
+        ],
+        boundary_note: 'Zero images delivered. Empty or uncomputed results in requested capabilities/bounds NEVER mean non-existence; inspect any legal original PTS directly via delivery_request or source_resample, or use any advanced tool above.',
+      }
+    },
+  )
 
   return plainOutput
 }

@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 VENDOR = HERE.parent / "vendor" / "P2_24"
@@ -214,9 +214,126 @@ def crop(args):
     return {"status": "completed", "width": output.width, "height": output.height}
 
 
+def crop_pack(args):
+    items = args.get("items") or []
+    if not items:
+        raise ValueError("Provide at least one ROI view item.")
+    scale = float(args.get("scale", 1))
+    if not np.isfinite(scale) or scale < 1:
+        raise ValueError("Scale must be a finite number >= 1.")
+    pad = int(args.get("pad", 8))
+    header_h = int(args.get("header_height", 22))
+    max_w = min(4096, max(256, int(args.get("max_panel_width", 1920))))
+    max_h = min(4096, max(256, int(args.get("max_panel_height", 1080))))
+    out_dir = Path(args["out_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    prepared = []
+    for item in items:
+        x, y, w, h = item["native_xywh"]
+        with Image.open(item["path"]) as source:
+            if x < 0 or y < 0 or w < 1 or h < 1 or x + w > source.width or y + h > source.height:
+                raise ValueError(
+                    f"Crop [{x}, {y}, {w}, {h}] is outside the native image ({source.width}x{source.height}); "
+                    "coordinates are never silently clamped."
+                )
+            tile_img = source.convert("RGB").crop((x, y, x + w, y + h))
+        if scale != 1:
+            tw = max(1, round(w * scale))
+            th = max(1, round(h * scale))
+            tile_img = tile_img.resize((tw, th), Image.Resampling.LANCZOS)
+        else:
+            tw, th = w, h
+        if tw + 2 * pad > 4096 or th + header_h + 2 * pad > 4096 or (tw * th) > 12_000_000:
+            raise ValueError(f"Tile {tw}x{th} exceeds attachment envelope bounds.")
+        prepared.append({**item, "tile_img": tile_img, "tw": tw, "th": th})
+
+    panels = []
+    cur = []
+    cur_x = pad
+    cur_y = pad + header_h
+    row_h = 0
+
+    def flush():
+        nonlocal cur, cur_x, cur_y, row_h
+        if not cur:
+            return
+        pw = max(c["px"] + c["tw"] + pad for c in cur)
+        ph = max(c["py"] + c["th"] + pad for c in cur)
+        if pw > 4096 or ph > 4096 or (pw * ph) > 12_000_000:
+            raise ValueError(f"Packed panel {pw}x{ph} exceeds attachment envelope bounds.")
+        canvas = Image.new("RGB", (pw, ph), (22, 24, 28))
+        draw = ImageDraw.Draw(canvas)
+        for c in cur:
+            hx, hy, hw, hh = c["px"], c["py"] - header_h, c["tw"], header_h
+            draw.rectangle([hx, hy, hx + hw - 1, hy + hh - 1], fill=(38, 44, 54))
+            lbl = f"pts={c['pts']} {c['seconds']:.2f}s {c['native_xywh']}"
+            if c.get("label"):
+                lbl = f"{c['label']} | {lbl}"
+            max_chars = max(8, hw // 6)
+            draw.text((hx + 3, hy + 4), lbl[:max_chars], fill=(235, 240, 245))
+            canvas.paste(c["tile_img"], (c["px"], c["py"]))
+        panel_idx = len(panels)
+        panel_path = out_dir / f"pack_{panel_idx}.png"
+        canvas.save(panel_path, format="PNG")
+        reloaded = Image.open(panel_path).convert("RGB")
+        panel_tiles = []
+        for c in cur:
+            crop_back = reloaded.crop((c["px"], c["py"], c["px"] + c["tw"], c["py"] + c["th"]))
+            src_arr = np.asarray(c["tile_img"], dtype=np.int16)
+            dst_arr = np.asarray(crop_back, dtype=np.int16)
+            diff = np.abs(src_arr - dst_arr)
+            panel_tiles.append({
+                "input_index": c["input_index"],
+                "parent_evidence_id": c["parent_evidence_id"],
+                "pts": c["pts"],
+                "seconds": c["seconds"],
+                "source_frame": c["source_frame"],
+                "time_base": c["time_base"],
+                "native_xywh": c["native_xywh"],
+                "panel_xywh": [c["px"], c["py"], c["tw"], c["th"]],
+                "header_xywh": [c["px"], c["py"] - header_h, c["tw"], header_h],
+                "scale": scale,
+                "label": c.get("label"),
+                "pixel_parity_max_diff": int(diff.max()),
+                "pixel_parity_mae": float(diff.mean()),
+            })
+        panels.append({
+            "panel_index": panel_idx,
+            "path": str(panel_path),
+            "width": pw,
+            "height": ph,
+            "pixel_count": pw * ph,
+            "bytes": panel_path.stat().st_size,
+            "tiles": panel_tiles,
+        })
+        cur = []
+        cur_x = pad
+        cur_y = pad + header_h
+        row_h = 0
+
+    for c in prepared:
+        eff_max_w = max(max_w, c["tw"] + 2 * pad)
+        eff_max_h = max(max_h, c["th"] + header_h + 2 * pad)
+        if cur and (cur_x + c["tw"] + pad > eff_max_w):
+            cur_x = pad
+            cur_y += row_h + pad + header_h
+            row_h = 0
+        if cur:
+            next_pw = max(max(x["px"] + x["tw"] + pad for x in cur), cur_x + c["tw"] + pad)
+            next_ph = max(max(x["py"] + x["th"] + pad for x in cur), cur_y + c["th"] + pad)
+            if next_ph > eff_max_h or (next_pw * next_ph) > 12_000_000:
+                flush()
+        cur.append({**c, "px": cur_x, "py": cur_y})
+        cur_x += c["tw"] + pad
+        row_h = max(row_h, c["th"])
+    flush()
+    return {"status": "completed", "scale": scale, "panels": panels}
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=("pair", "semantic", "ocr", "text", "crop", "research", "local_observation"))
+    parser.add_argument("operation", choices=("pair", "semantic", "ocr", "text", "crop", "crop_pack", "research", "local_observation"))
     parser.add_argument("request", type=Path)
     args = parser.parse_args()
     request = json.loads(args.request.read_text(encoding="utf-8"))
@@ -227,7 +344,7 @@ def main():
         from local_observation import inspect
         fn = inspect
     else:
-        fn = {"pair": inspect_pair, "semantic": semantic, "ocr": ocr, "text": get_text_track, "crop": crop}[args.operation]
+        fn = {"pair": inspect_pair, "semantic": semantic, "ocr": ocr, "text": get_text_track, "crop": crop, "crop_pack": crop_pack}[args.operation]
     try:
         result = fn(request)
     except ValueError as exc:

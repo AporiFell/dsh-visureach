@@ -98,6 +98,18 @@ export async function reference(binding, records, evidence, id, includeTimeSpans
       native_xywh: row.native_xywh, pts: parent.pts, source_frame: parent.source_frame, seconds: parent.seconds,
       time_base: parent.time_base, integrity: 'derived_receipt_with_parent' }
   }
+  for (const r of records) {
+    if (r.video_sha256 !== binding.manifest.video_sha256 || r.event !== 'derived_view_pack' || !Array.isArray(r.tiles)) continue
+    const tile = r.tiles.find((t) => t.derived_id === id)
+    if (tile) {
+      const parent = evidence.get(tile.parent_evidence_id)
+      if (!parent) throw new Error('Derived view-pack reference has no available same-session parent original.')
+      return { id, type: 'derived', allowed_scopes: scopes.derived, pack_id: r.pack_id,
+        parent_evidence_id: tile.parent_evidence_id, native_xywh: tile.native_xywh, panel_xywh: tile.panel_xywh,
+        panel_index: tile.panel_index, pts: parent.pts, source_frame: parent.source_frame, seconds: parent.seconds,
+        time_base: parent.time_base, integrity: 'derived_receipt_with_parent' }
+    }
+  }
   if (row?.external_id) return { id, type: 'external', allowed_scopes: scopes.external, integrity: 'agent_declared_not_recomputed' }
   throw new Error('Use an existing same-session, same-source evidence ID.')
 }

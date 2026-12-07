@@ -202,6 +202,70 @@ function listEvidence(records, videoSha) {
   return [...seen.values()].sort((a, b) => a.seconds - b.seconds)
 }
 
+function nearestPtsMatches(timeline, targetPts) {
+  let left = null
+  let right = null
+  for (const entry of timeline) {
+    if (entry.pts <= targetPts) left = entry
+    if (entry.pts >= targetPts && right === null) {
+      right = entry
+      break
+    }
+  }
+  const dLeft = left ? Math.abs(targetPts - left.pts) : Infinity
+  const dRight = right ? Math.abs(right.pts - targetPts) : Infinity
+  const minDist = Math.min(dLeft, dRight)
+  const equidistantTie = Boolean(left && right && left.pts !== right.pts && dLeft === dRight)
+  const fmt = (entry) => ({
+    pts: entry.pts,
+    seconds: entry.seconds,
+    source_frame: entry.index,
+    delta_ticks: entry.pts - targetPts,
+  })
+  const candidates = []
+  if (left && dLeft === minDist) candidates.push(fmt(left))
+  if (right && dRight === minDist && right.pts !== left?.pts) candidates.push(fmt(right))
+  const bilateral = [left, right && right.pts !== left?.pts ? right : null].filter(Boolean).map(fmt)
+  return { minDist, equidistantTie, left: left ? fmt(left) : null, right: right ? fmt(right) : null, candidates, bilateral }
+}
+
+async function readComputedScope(binding) {
+  const allDims = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6']
+  const allRels = [...(binding.manifest.enabled_relations ?? [])]
+  let root = dirname(binding.manifest.catalog_path)
+  if (!existsSync(join(root, 'requests')) && existsSync(join(dirname(dirname(root)), 'requests'))) {
+    root = dirname(dirname(root))
+  }
+  const reqRoot = join(root, 'requests')
+  const compDims = new Set()
+  const compRels = new Set()
+  let reqCount = 0
+  if (existsSync(reqRoot)) {
+    const entries = await readdir(reqRoot, { withFileTypes: true }).catch(() => [])
+    for (const ent of entries) {
+      if (!ent.isDirectory()) continue
+      const compFile = join(reqRoot, ent.name, 'complete.json')
+      if (!existsSync(compFile)) continue
+      try {
+        const pkt = JSON.parse(await readFile(compFile, 'utf8'))
+        reqCount += 1
+        for (const d of pkt?.catalogue?.coverage?.capabilities ?? []) compDims.add(d)
+        for (const r of pkt?.relations?.coverage?.capabilities ?? []) compRels.add(r)
+      } catch {
+        // Ignore unreadable incomplete receipts
+      }
+    }
+  }
+  return {
+    analysis_status: binding.manifest.analysis_status ?? 'unknown',
+    request_receipt_count: reqCount,
+    computed_dimensions: [...compDims].sort(),
+    uncomputed_dimensions: allDims.filter((d) => !compDims.has(d)),
+    computed_relations: [...compRels].sort(),
+    uncomputed_relations: allRels.filter((r) => !compRels.has(r)),
+  }
+}
+
 function cacheRoot(config) {
   if (config?.cacheDir) return resolve(config.cacheDir)
   const home = process.env.DSH_HOME ?? join(homedir(), '.dsh')
@@ -807,6 +871,10 @@ export function apply(ctx, config = {}) {
         bindingFor,
         assertSource,
         prepare,
+        selection,
+        ptsRange,
+        evidence: listEvidence,
+        readComputedScope,
         amr,
         runPython: (argv, signal) => run(resolvePython(config), argv, signal, HERE, config.ffmpegPath),
       },
@@ -1307,6 +1375,11 @@ export function apply(ctx, config = {}) {
             visual_computation: { type: 'string' },
             watched: { type: 'integer' },
             watched_detail: { type: 'string' },
+            delivered_pts: { type: 'object', additionalProperties: true },
+            computed_scope: { type: 'object', additionalProperties: true },
+            roi_coverage: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            sampling_gaps: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            evidence_supported_summary: { type: 'object', additionalProperties: true },
             note: { type: 'string' },
           },
           required: ['range', 'watched', 'watched_detail', 'note'],
@@ -1314,8 +1387,12 @@ export function apply(ctx, config = {}) {
         render: (_args, value) => [{
           type: 'text',
           text: `${value.range}: visual scan ${value.scanned ?? 'uncomputed'}, catalogue nominations `
-            + `${value.nominated ?? 'uncomputed'}, this agent watched ${value.watched}.\n`
+            + `${value.nominated ?? 'uncomputed'}, this agent watched ${value.watched} `
+            + `(unique_pts=${value.delivered_pts?.unique_count ?? value.watched}, `
+            + `gaps=${value.sampling_gaps?.length ?? 0}, rois=${value.roi_coverage?.length ?? 0}).\n`
             + `${value.goal === undefined ? '' : `Current purpose: ${value.goal}\n`}`
+            + `Computed scope: dims=[${(value.computed_scope?.computed_dimensions ?? []).join(',') || 'none'}], `
+            + `uncomputed=[${(value.computed_scope?.uncomputed_dimensions ?? []).join(',') || 'none'}].\n`
             + `${value.watched_detail}\n${value.note}`,
         }],
       },
@@ -1342,7 +1419,12 @@ export function apply(ctx, config = {}) {
         // so they are counted separately instead of being silently trusted.
         const currentVideo = binding.manifest.video_sha256
         const watched = []
+        const roiCoverage = []
         let unattributable = 0
+        const seenPtsFirst = new Map()
+        const seenShaPts = new Map()
+        let recheckDeliveries = 0
+        let identicalPixelDiffPtsCount = 0
         for (const record of records) {
           const attributable = record.video_sha256 !== undefined
           if (attributable && record.video_sha256 !== currentVideo) continue
@@ -1351,10 +1433,43 @@ export function apply(ctx, config = {}) {
             unattributable += 1
             continue
           }
+          if (record.event === 'derived_image') {
+            roiCoverage.push({
+              derived_id: record.derived_id,
+              parent_evidence_id: record.parent_evidence_id,
+              pts: record.pts,
+              seconds: record.seconds,
+              native_xywh: record.native_xywh,
+              scale: record.scale ?? 1,
+            })
+            continue
+          }
+          if (record.event === 'derived_view_pack' && Array.isArray(record.tiles)) {
+            for (const tile of record.tiles) {
+              roiCoverage.push({
+                derived_id: tile.derived_id,
+                pack_id: record.pack_id,
+                parent_evidence_id: tile.parent_evidence_id,
+                pts: tile.pts,
+                seconds: tile.seconds,
+                native_xywh: tile.native_xywh,
+                scale: tile.scale ?? record.scale ?? 1,
+              })
+            }
+            continue
+          }
           if (record.event === 'delivery_request' && Array.isArray(record.frames)) {
             const ratio = record.requested > 0 ? (record.images_delivered ?? 0) / record.requested : 0
             for (const frame of record.frames) {
               if (ratio >= 1 && Number(frame.seconds) >= lo && Number(frame.seconds) <= hi) {
+                if (seenPtsFirst.has(frame.pts)) recheckDeliveries += 1
+                else seenPtsFirst.set(frame.pts, frame.evidence_id)
+                if (frame.png_sha256) {
+                  const sSet = seenShaPts.get(frame.png_sha256) ?? new Set()
+                  if (sSet.size > 0 && !sSet.has(frame.pts)) identicalPixelDiffPtsCount += 1
+                  sSet.add(frame.pts)
+                  seenShaPts.set(frame.png_sha256, sSet)
+                }
                 watched.push({
                   seconds: Number(frame.seconds),
                   pts: frame.pts,
@@ -1369,6 +1484,14 @@ export function apply(ctx, config = {}) {
           if (record.event === 'source_resample' && Array.isArray(record.frames)) {
             for (const frame of record.frames) {
               if (Number(frame.seconds) >= lo && Number(frame.seconds) <= hi) {
+                if (seenPtsFirst.has(frame.pts)) recheckDeliveries += 1
+                else seenPtsFirst.set(frame.pts, frame.evidence_id)
+                if (frame.png_sha256) {
+                  const sSet = seenShaPts.get(frame.png_sha256) ?? new Set()
+                  if (sSet.size > 0 && !sSet.has(frame.pts)) identicalPixelDiffPtsCount += 1
+                  sSet.add(frame.pts)
+                  seenShaPts.set(frame.png_sha256, sSet)
+                }
                 watched.push({
                   seconds: Number(frame.seconds),
                   pts: frame.pts,
@@ -1383,10 +1506,34 @@ export function apply(ctx, config = {}) {
         }
         watched.sort((a, b) => a.seconds - b.seconds)
 
+        const uniquePtsList = [...new Set(watched.map((w) => w.pts))].sort((a, b) => a - b)
+        const uniqueSecSorted = [...new Map(watched.map((w) => [w.pts, w])).values()].sort((a, b) => a.pts - b.pts)
+        const samplingGaps = []
+        if (uniqueSecSorted.length === 0) {
+          if (hi > lo) samplingGaps.push({ start_s: lo, end_s: hi, gap_s: Number((hi - lo).toFixed(3)), kind: 'entire_range_unobserved' })
+        } else {
+          if (uniqueSecSorted[0].seconds - lo > interval + 1e-6) {
+            samplingGaps.push({ start_s: lo, end_s: uniqueSecSorted[0].seconds, end_pts: uniqueSecSorted[0].pts, gap_s: Number((uniqueSecSorted[0].seconds - lo).toFixed(3)), kind: 'leading_gap' })
+          }
+          for (let i = 1; i < uniqueSecSorted.length; i++) {
+            const prev = uniqueSecSorted[i - 1]
+            const cur = uniqueSecSorted[i]
+            const dt = cur.seconds - prev.seconds
+            if (dt > interval + 1e-6) {
+              samplingGaps.push({ start_s: prev.seconds, end_s: cur.seconds, start_pts: prev.pts, end_pts: cur.pts, gap_s: Number(dt.toFixed(3)), kind: 'inter_sample_gap' })
+            }
+          }
+          const tail = uniqueSecSorted[uniqueSecSorted.length - 1]
+          if (hi - tail.seconds > interval + 1e-6) {
+            samplingGaps.push({ start_s: tail.seconds, end_s: hi, start_pts: tail.pts, gap_s: Number((hi - tail.seconds).toFixed(3)), kind: 'trailing_gap' })
+          }
+        }
+
         const scanned = binding.manifest.pool
           .filter((row) => row.seconds >= lo && row.seconds <= hi).length
         const nominated = binding.manifest.pool
           .filter((row) => row.in_catalog && row.seconds >= lo && row.seconds <= hi).length
+        const computedScope = await readComputedScope(binding)
 
         let detail
         if (zoom === 'frames') {
@@ -1437,6 +1584,7 @@ export function apply(ctx, config = {}) {
           range: [lo, hi],
           zoom,
           watched: watched.length,
+          unique_pts_count: uniquePtsList.length,
           images_delivered: 0,
         })
 
@@ -1446,12 +1594,29 @@ export function apply(ctx, config = {}) {
           ...(binding.manifest.analysis_status === 'uncomputed' ? {visual_computation: 'uncomputed'} : {scanned, nominated}),
           watched: watched.length,
           watched_detail: detail,
+          delivered_pts: {
+            unique_count: uniquePtsList.length,
+            total_deliveries: watched.length,
+            recheck_deliveries: recheckDeliveries,
+            identical_pixel_different_pts_count: identicalPixelDiffPtsCount,
+            pts: zoom === 'frames' ? uniquePtsList : uniquePtsList.slice(0, 32),
+            ...(zoom !== 'frames' && uniquePtsList.length > 32 ? { truncated_pts_total: uniquePtsList.length } : {}),
+          },
+          computed_scope: computedScope,
+          roi_coverage: roiCoverage.slice(-24),
+          sampling_gaps: samplingGaps.slice(0, 24),
+          evidence_supported_summary: {
+            unique_pts_delivered_in_range: uniquePtsList.length,
+            pool_frames_in_range: scanned,
+            sampled_ratio: scanned > 0 ? Number((uniquePtsList.length / scanned).toFixed(4)) : 0,
+            observation_basis: 'discrete_source_pts_only',
+            sparse_envelope_warning: 'Sparse delivered PTS establish observations ONLY at those exact source frames. Intervals listed under sampling_gaps remain UNOBSERVED; never infer continuous state from min/max time span.',
+          },
           note: (binding.manifest.analysis_status === 'uncomputed'
             ? 'Counts cover delivered originals in this range. Scoped visual coverage is reported by each calculation. '
             : 'Counts cover this range only. Background scanning reaches every sampled frame. ')
-            + 'a catalogue nomination adds an observation but not an image. Watched means an image '
-            + 'was actually delivered for this video in this session. Unwatched frames are '
-            + 'unobserved, not empty.'
+            + 'No cumulative image limit is enforced and stopping remains solely the agent decision. '
+            + 'Unwatched frames are unobserved, not empty.'
             + (unattributable === 0
               ? ''
               : ` ${unattributable} older delivery record(s) lack a video hash and were not `
@@ -1592,6 +1757,15 @@ export function apply(ctx, config = {}) {
           items: { type: 'integer' },
           description: 'Integer source PTS values from catalog_search. At most 8 per call.',
         },
+        snap_mode: {
+          type: 'string',
+          enum: ['strict', 'nearest_before', 'nearest_after', 'nearest'],
+          description: 'Default strict rejects non-source PTS with nearest/bilateral candidates. Explicit nearest_before/nearest_after/nearest snaps to true source frame while preserving requested_pts and delivered_pts.',
+        },
+        reuse_existing: {
+          type: 'boolean',
+          description: 'Optional. When true and an exact PTS was already delivered in this session, reuse its evidence_id without re-attaching PNG. Defaults to false (direct targeted requests always deliver for active recheck).',
+        },
         reason: {
           type: 'string',
           description:
@@ -1640,35 +1814,98 @@ export function apply(ctx, config = {}) {
       const byPts = new Map(binding.manifest.pool.map((row) => [row.pts, row]))
       const timeline = await sourceTimeline(binding, config, exec.signal)
       const byTimelinePts = new Map(timeline.map((entry) => [entry.pts, entry]))
+      const snapMode = args?.snap_mode ?? 'strict'
+      const reuseExisting = args?.reuse_existing === true
+
+      const priorRecords = await binding.ledger.read()
+      const priorEv = listEvidence(priorRecords, binding.manifest.video_sha256)
+      const priorByPts = new Map(priorEv.map((e) => [e.pts, e]))
+      const priorBySha = new Map()
+      for (const e of priorEv) {
+        if (e.png_sha256 && !priorBySha.has(e.png_sha256)) priorBySha.set(e.png_sha256, e)
+      }
+
       const wanted = []
       const offIndex = []
+      const alignmentNotes = []
+      const reusedReferences = []
+      const seenResolvedPts = new Set()
+
       for (const id of ids) {
         const row = byId.get(id)
         if (row === undefined) throw new Error(`unknown frame_id: ${id}`)
-        wanted.push(row)
-      }
-      for (const pts of ptsList) {
-        const sampled = byPts.get(pts)
-        if (sampled !== undefined) {
-          wanted.push(sampled)
+        if (seenResolvedPts.has(row.pts)) throw new Error('each frame may appear once per call')
+        seenResolvedPts.add(row.pts)
+        if (reuseExisting && priorByPts.has(row.pts)) {
+          reusedReferences.push({ ...priorByPts.get(row.pts), requested_pts: row.pts, reused: true })
           continue
         }
-        // Any real source PTS is readable even when the coarse index never
-        // sampled it, so a flat wave or an unnominated frame cannot block a read.
-        const entry = byTimelinePts.get(pts)
-        if (entry === undefined) {
-          throw new Error(
-            `pts ${pts} is not a source frame of this video; pass an integer PTS from `
-            + 'catalog_search or source_resample',
-          )
+        wanted.push({ ...row, requested_pts: row.pts })
+      }
+
+      for (const pts of ptsList) {
+        let resolvedPts = pts
+        let snapMeta = null
+        let entry = byTimelinePts.get(pts)
+        const sampled = byPts.get(pts)
+        if (sampled === undefined && entry === undefined) {
+          const near = nearestPtsMatches(timeline, pts)
+          if (snapMode === 'strict') {
+            const sideHint = JSON.stringify({
+              requested_pts: pts,
+              equidistant_tie: near.equidistantTie,
+              min_distance_ticks: near.minDist,
+              nearest_candidates: near.candidates,
+              bilateral_candidates: near.bilateral,
+              available_snap_modes: ['nearest_before', 'nearest_after', 'nearest'],
+            })
+            throw new Error(
+              `pts ${pts} is not a source frame of this video. ${near.equidistantTie ? 'Equidistant bilateral tie; ' : ''}nearest source candidate(s): ${sideHint}. `
+              + 'Pass an exact candidate PTS or specify explicit snap_mode.',
+            )
+          }
+          const picked = snapMode === 'nearest_before'
+            ? (near.left ?? near.right)
+            : snapMode === 'nearest_after'
+              ? (near.right ?? near.left)
+              : near.candidates[0]
+          if (!picked) throw new Error(`No source frames exist to align pts ${pts}.`)
+          resolvedPts = picked.pts
+          snapMeta = {
+            requested_pts: pts,
+            delivered_pts: picked.pts,
+            delivered_seconds: picked.seconds,
+            snap_mode: snapMode,
+            snap_delta_ticks: picked.delta_ticks,
+            equidistant_tie: near.equidistantTie,
+            bilateral_candidates: near.bilateral,
+          }
+          alignmentNotes.push(snapMeta)
+          entry = byTimelinePts.get(resolvedPts)
         }
-        offIndex.push(entry)
-      }
-      if (new Set(wanted.map((row) => row.frame_id)).size !== wanted.length) {
-        throw new Error('each frame may appear once per call')
-      }
-      if (new Set(offIndex.map((entry) => entry.pts)).size !== offIndex.length) {
-        throw new Error('each pts may appear once per call')
+        if (seenResolvedPts.has(resolvedPts)) {
+          if (snapMeta) {
+            alignmentNotes[alignmentNotes.length - 1].deduplicated_same_resolved_frame = true
+            continue
+          }
+          throw new Error('each pts may appear once per call')
+        }
+        seenResolvedPts.add(resolvedPts)
+        if (reuseExisting && priorByPts.has(resolvedPts)) {
+          reusedReferences.push({
+            ...priorByPts.get(resolvedPts),
+            requested_pts: pts,
+            ...(snapMeta ? { alignment: snapMeta } : {}),
+            reused: true,
+          })
+          continue
+        }
+        const finalSampled = byPts.get(resolvedPts)
+        if (finalSampled !== undefined) {
+          wanted.push({ ...finalSampled, requested_pts: pts, snap_meta: snapMeta })
+        } else {
+          offIndex.push({ ...entry, requested_pts: pts, snap_meta: snapMeta })
+        }
       }
 
       const catalogRows = new Map(binding.catalog.frames.map((row) => [row.frame_id, row]))
@@ -1678,41 +1915,6 @@ export function apply(ctx, config = {}) {
       const delivered = []
       for (const row of wanted) {
         const catalogRow = catalogRows.get(row.frame_id)
-        if (catalogRow === undefined) {
-          // Sampled but never nominated: the original frame still exists, so
-          // read it rather than refusing. Say plainly that it is off-index.
-          const file = await nativeFrame(binding, config, row, exec.signal)
-          const buffer = await readFile(file)
-          const ref = await attachPng(ctx, buffer, `frame_${row.source_frame}.png`)
-          const { width, height } = binding.manifest.probe
-          if (ref.width !== width || ref.height !== height) {
-            throw new Error(
-              `frame ${row.frame_id} was normalized to ${ref.width}x${ref.height} instead of the `
-              + `source ${width}x${height}; native delivery failed`,
-            )
-          }
-          images.push(ref)
-          delivered.push({
-            evidence_id: evidenceId(sessionId, binding, {
-              pts: row.pts,
-              png_sha256: createHash('sha256').update(buffer).digest('hex'),
-            }),
-            frame_id: row.frame_id,
-            seconds: row.seconds,
-            pts: row.pts,
-            source_frame: row.source_frame,
-            in_catalog: false,
-            ...(binding.manifest.analysis_status === 'uncomputed' ? {nomination_status: 'uncomputed'} : {}),
-            png_sha256: createHash('sha256').update(buffer).digest('hex'),
-          })
-          lines.push(
-            `${images.length}. ${seconds(row.seconds)}s pts=${row.pts} `
-            + `source_frame=${row.source_frame} ${ref.width}x${ref.height} `
-            + `evidence_id=${delivered[delivered.length - 1].evidence_id} `
-            + '(off-index: sampled but never nominated)',
-          )
-          continue
-        }
         const file = await nativeFrame(binding, config, row, exec.signal)
         const buffer = await readFile(file)
         const ref = await attachPng(ctx, buffer, `frame_${row.source_frame}.png`)
@@ -1725,27 +1927,39 @@ export function apply(ctx, config = {}) {
         }
         images.push(ref)
         const frameHash = createHash('sha256').update(buffer).digest('hex')
-        delivered.push({
-          evidence_id: evidenceId(sessionId, binding, { pts: row.pts, png_sha256: frameHash }),
+        const priorSamePts = priorByPts.get(row.pts)
+        const priorSamePx = !priorSamePts ? priorBySha.get(frameHash) : null
+        const evId = evidenceId(sessionId, binding, { pts: row.pts, png_sha256: frameHash })
+        const recItem = {
+          evidence_id: evId,
           frame_id: row.frame_id,
           seconds: row.seconds,
           pts: row.pts,
+          requested_pts: row.requested_pts ?? row.pts,
           source_frame: row.source_frame,
-          in_catalog: true,
+          in_catalog: catalogRow !== undefined,
+          ...(catalogRow === undefined && binding.manifest.analysis_status === 'uncomputed' ? { nomination_status: 'uncomputed' } : {}),
+          ...(row.snap_meta ? { snap_alignment: row.snap_meta } : {}),
+          ...(priorSamePts ? { redelivered_active_recheck: true, recheck_of: priorSamePts.evidence_id } : {}),
+          ...(priorSamePx ? { identical_pixels_different_pts: true, matching_pixel_evidence_id: priorSamePx.evidence_id, matching_pixel_pts: priorSamePx.pts } : {}),
           png_sha256: frameHash,
-        })
-        // Provenance the evidence contract requires: source file hash, source
-        // frame index, exact PTS and time base, and the delivered PNG hash.
+        }
+        delivered.push(recItem)
+        if (!priorBySha.has(frameHash)) priorBySha.set(frameHash, recItem)
+        const tags = []
+        if (catalogRow === undefined) tags.push('off-index: sampled but never nominated')
+        if (row.snap_meta) tags.push(`snapped from requested_pts=${row.snap_meta.requested_pts} (delta=${row.snap_meta.snap_delta_ticks >= 0 ? '+' : ''}${row.snap_meta.snap_delta_ticks} ticks${row.snap_meta.equidistant_tie ? ', equidistant_tie' : ''})`)
+        if (priorSamePts) tags.push(`active_recheck of ${priorSamePts.evidence_id}`)
+        if (priorSamePx) tags.push(`identical pixels to ${priorSamePx.evidence_id} at pts=${priorSamePx.pts}`)
         lines.push(
           `${images.length}. ${seconds(row.seconds)}s pts=${row.pts} `
           + `time_base=${binding.manifest.time_base} source_frame=${row.source_frame} `
           + `${ref.width}x${ref.height} png_sha256=${frameHash.slice(0, 16)} `
-          + `evidence_id=${delivered[delivered.length - 1].evidence_id}`,
+          + `evidence_id=${evId}`
+          + (tags.length ? ` (${tags.join('; ')})` : ''),
         )
       }
 
-      // Off-index reads are appended after the catalogued ones and recorded the
-      // same way, so coverage counts them as genuinely watched frames.
       for (const entry of offIndex) {
         const pseudo = {
           source_frame: entry.index,
@@ -1763,22 +1977,40 @@ export function apply(ctx, config = {}) {
           )
         }
         images.push(ref)
-        delivered.push({
-          evidence_id: evidenceId(sessionId, binding, {
-            pts: entry.pts,
-            png_sha256: createHash('sha256').update(buffer).digest('hex'),
-          }),
+        const frameHash = createHash('sha256').update(buffer).digest('hex')
+        const priorSamePts = priorByPts.get(entry.pts)
+        const priorSamePx = !priorSamePts ? priorBySha.get(frameHash) : null
+        const evId = evidenceId(sessionId, binding, { pts: entry.pts, png_sha256: frameHash })
+        const recItem = {
+          evidence_id: evId,
           seconds: entry.seconds,
           pts: entry.pts,
+          requested_pts: entry.requested_pts ?? entry.pts,
           source_frame: entry.index,
           in_catalog: false,
-          png_sha256: createHash('sha256').update(buffer).digest('hex'),
-        })
+          ...(entry.snap_meta ? { snap_alignment: entry.snap_meta } : {}),
+          ...(priorSamePts ? { redelivered_active_recheck: true, recheck_of: priorSamePts.evidence_id } : {}),
+          ...(priorSamePx ? { identical_pixels_different_pts: true, matching_pixel_evidence_id: priorSamePx.evidence_id, matching_pixel_pts: priorSamePx.pts } : {}),
+          png_sha256: frameHash,
+        }
+        delivered.push(recItem)
+        if (!priorBySha.has(frameHash)) priorBySha.set(frameHash, recItem)
+        const tags = ['direct source PTS, outside the coarse index']
+        if (entry.snap_meta) tags.push(`snapped from requested_pts=${entry.snap_meta.requested_pts} (delta=${entry.snap_meta.snap_delta_ticks >= 0 ? '+' : ''}${entry.snap_meta.snap_delta_ticks} ticks${entry.snap_meta.equidistant_tie ? ', equidistant_tie' : ''})`)
+        if (priorSamePts) tags.push(`active_recheck of ${priorSamePts.evidence_id}`)
+        if (priorSamePx) tags.push(`identical pixels to ${priorSamePx.evidence_id} at pts=${priorSamePx.pts}`)
         lines.push(
           `${images.length}. ${seconds(entry.seconds)}s pts=${entry.pts} `
           + `source_frame=${entry.index} ${ref.width}x${ref.height} `
-          + `evidence_id=${delivered[delivered.length - 1].evidence_id} `
-          + '(direct source PTS, outside the coarse index)',
+          + `evidence_id=${evId} `
+          + `(${tags.join('; ')})`,
+        )
+      }
+
+      for (const refItem of reusedReferences) {
+        lines.push(
+          `[REUSED] ${seconds(refItem.seconds)}s pts=${refItem.pts} source_frame=${refItem.source_frame} `
+          + `reuse evidence_id=${refItem.evidence_id} (already delivered; omit reuse_existing to force PNG re-delivery)`,
         )
       }
 
@@ -1788,10 +2020,13 @@ export function apply(ctx, config = {}) {
         frame.presentation = 'native_rgb_png'
       }
       await assertSource(binding)
-      const envelope = `Delivered ${images.length} original frame(s) at native `
+      const envelope = `Delivered ${images.length} original frame(s)`
+        + `${reusedReferences.length ? ` (reused ${reusedReferences.length} prior reference(s))` : ''} at native `
         + `${binding.manifest.probe.width}x${binding.manifest.probe.height} `
         + `from source ${binding.manifest.video_sha256.slice(0, 16)}.\n`
-        + `${lines.join('\n')}\nObservable need: ${reason}\n`
+        + `${lines.join('\n')}\n`
+        + `${alignmentNotes.length ? `Alignments: ${JSON.stringify(alignmentNotes)}\n` : ''}`
+        + `Observable need: ${reason}\n`
         + 'These are discrete samples; a gap between two frames is unobserved, not a transition.'
       await binding.ledger.append({
         at: new Date().toISOString(),
@@ -1800,11 +2035,14 @@ export function apply(ctx, config = {}) {
         task_id: binding.taskId,
         reason,
         goal: binding.goal,
+        snap_mode: snapMode,
+        alignment_notes: alignmentNotes,
+        reused_references: reusedReferences,
         requested: wanted.length + offIndex.length,
         delivered: images.length,
         frames: delivered,
         images_delivered: images.length,
-        state: 'delivered',
+        state: images.length || reusedReferences.length ? 'delivered' : 'empty',
       })
       return {
         delivered: images.length,
@@ -1839,6 +2077,7 @@ export function apply(ctx, config = {}) {
           cursor: { type: 'integer', description: 'Use the returned next_cursor for the same range and sampling inputs.' },
           page_size: { type: 'integer', description: 'Transport page width of 1–8 originals. No cumulative limit.' },
         } : {}),
+        allow_duplicates: { type: 'boolean', description: 'When true, re-attach native PNGs even for source PTS already delivered in this session (use if earlier attachments left context or for active recheck). Default false reuses existing ev-* references on exact same-PTS overlaps.' },
         reason: { type: 'string', description: 'What this resample is meant to establish.' },
       },
       required: ['start', 'end', 'reason'],
@@ -1904,44 +2143,94 @@ export function apply(ctx, config = {}) {
       }
       const nextCursor = cursor + chosen.length < total && chosen.length ? cursor + chosen.length : null
 
+      const allowDuplicates = args?.allow_duplicates === true || args?.force_redeliver === true || config?.dedupBatchSampling === false
+      const priorRecords = await binding.ledger.read()
+      const priorEv = listEvidence(priorRecords, binding.manifest.video_sha256)
+      const priorByPts = new Map(priorEv.map((e) => [e.pts, e]))
+      const priorBySha = new Map()
+      for (const e of priorEv) {
+        if (e.png_sha256 && !priorBySha.has(e.png_sha256)) priorBySha.set(e.png_sha256, e)
+      }
+
       const images = []
       const lines = []
       const delivered = []
+      const reused = []
+      const pageSeenPts = new Set()
+      const toDecode = []
+      for (const item of chosen) {
+        if (!allowDuplicates && pageSeenPts.has(item.frame.pts)) {
+          reused.push({ pts: item.frame.pts, seconds: item.frame.seconds, requested_seconds: item.requested, reason: 'duplicate_pts_within_page' })
+          lines.push(`[SKIP_INTRA_PAGE_DUP] ${seconds(item.frame.seconds)}s pts=${item.frame.pts} (already in this page; requested ${seconds(item.requested)}s)`)
+          continue
+        }
+        pageSeenPts.add(item.frame.pts)
+        const existing = priorByPts.get(item.frame.pts)
+        if (existing && !allowDuplicates) {
+          reused.push({
+            evidence_id: existing.evidence_id,
+            pts: item.frame.pts,
+            seconds: item.frame.seconds,
+            source_frame: item.frame.index,
+            requested_seconds: item.requested,
+            reason: 'already_delivered_same_pts',
+          })
+          lines.push(
+            `[REUSED] ${seconds(item.frame.seconds)}s pts=${item.frame.pts} source_frame=${item.frame.index} `
+            + `reuse evidence_id=${existing.evidence_id} (already delivered; pass allow_duplicates=true to force PNG re-delivery) `
+            + `(requested ${seconds(item.requested)}s)`,
+          )
+          continue
+        }
+        toDecode.push({ ...item, existing })
+      }
+
       const nominated = new Set(binding.manifest.pool.filter((r) => r.in_catalog).map((r) => r.pts))
-      const targets = await nativeBatch(binding, config, chosen.map(({ frame }) => ({ source_frame: frame.index })), exec.signal)
-      for (const [i, { frame, requested }] of chosen.entries()) {
+      const targets = toDecode.length
+        ? await nativeBatch(binding, config, toDecode.map(({ frame }) => ({ source_frame: frame.index })), exec.signal)
+        : []
+      for (const [i, { frame, requested, existing }] of toDecode.entries()) {
         const target = targets[i]
         const buffer = await readFile(target)
         const ref = await attachPng(ctx, buffer, `resample_${frame.seconds.toFixed(3)}.png`)
         images.push(ref)
         const frameHash = createHash('sha256').update(buffer).digest('hex')
-        delivered.push({
-          evidence_id: evidenceId(sessionId, binding, { pts: frame.pts, png_sha256: frameHash }),
+        const priorSamePx = !existing ? priorBySha.get(frameHash) : null
+        const evId = evidenceId(sessionId, binding, { pts: frame.pts, png_sha256: frameHash })
+        const recItem = {
+          evidence_id: evId,
           requested_seconds: requested,
           source_frame: frame.index,
           pts: frame.pts,
           seconds: frame.seconds,
           time_base: binding.manifest.time_base,
           in_catalog: nominated.has(frame.pts),
-          ...(binding.manifest.analysis_status === 'uncomputed' ? {nomination_status: 'uncomputed'} : {}),
+          ...(binding.manifest.analysis_status === 'uncomputed' ? { nomination_status: 'uncomputed' } : {}),
+          ...(existing ? { redelivered_explicit: true, redelivery_of: existing.evidence_id } : {}),
+          ...(priorSamePx ? { identical_pixels_different_pts: true, matching_pixel_evidence_id: priorSamePx.evidence_id, matching_pixel_pts: priorSamePx.pts } : {}),
           png_sha256: frameHash,
           attachment_sha256: ref.attachmentId.slice('sha256:'.length),
           presentation: 'native_rgb_png',
-        })
+        }
+        delivered.push(recItem)
+        if (!priorBySha.has(frameHash)) priorBySha.set(frameHash, recItem)
+        const tags = [`requested ${seconds(requested)}s`]
+        if (existing) tags.push(`redelivered_explicit allow_duplicates=true of ${existing.evidence_id}`)
+        if (priorSamePx) tags.push(`identical pixels to ${priorSamePx.evidence_id} at different pts=${priorSamePx.pts}`)
         lines.push(
           `${images.length}. ${seconds(frame.seconds)}s pts=${frame.pts} `
           + `source_frame=${frame.index} ${ref.width}x${ref.height} `
-          + `evidence_id=${delivered[delivered.length - 1].evidence_id} `
-          + `(requested ${seconds(requested)}s)`,
+          + `evidence_id=${evId} `
+          + `(${tags.join('; ')})`,
         )
       }
 
       const envelope = `Resampled ${seconds(lo)}-${seconds(hi)}s of the original video: `
-        + `${images.length} frame(s) at ${binding.manifest.probe.width}x`
+        + `${images.length} newly attached frame(s)`
+        + `${reused.length ? `, ${reused.length} reused prior reference(s)` : ''} at ${binding.manifest.probe.width}x`
         + `${binding.manifest.probe.height}.\n${lines.join('\n')}\nPurpose: ${reason}\n`
         + `Result page ${cursor} of ${total}; next_cursor=${nextCursor ?? 'none'}. `
-        + 'Each line gives the exact source frame delivered and the second that was requested; '
-        + 'the interval between returned frames was not observed.'
+        + 'Each line gives exact delivered source frame, reused references if any, and gaps between returned frames remain unobserved.'
       await assertSource(binding)
       await binding.ledger.append({
         at: new Date().toISOString(),
@@ -1951,9 +2240,11 @@ export function apply(ctx, config = {}) {
         reason,
         goal: binding.goal,
         range: [lo, hi],
-        resample: { requested_fps: requestedRate ?? null, requested_count: args.count ?? null, cursor, page_size: pageSize, total, next_cursor: nextCursor },
+        resample: { requested_fps: requestedRate ?? null, requested_count: args.count ?? null, cursor, page_size: pageSize, total, next_cursor: nextCursor, allow_duplicates: allowDuplicates },
+        reused_references: reused,
         frames: delivered,
         delivered: images.length,
+        reused: reused.length,
         images_delivered: images.length,
         state: 'delivered',
       })
