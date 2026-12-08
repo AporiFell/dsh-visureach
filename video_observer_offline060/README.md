@@ -37,7 +37,14 @@ and tool receipt. Semantic support for a claim can be checked from those images.
 | `amr_scope` | *(IC-01)* Attach an AMR scope node over `[lo_pts, hi_pts]` & optional `roi`, optionally attach `experimental` DACF gap advice, and optionally execute child refinement. | no |
 
 The first image of a session requires a recorded purpose; both image tools
-refuse until `observation_goal` has been set. When loaded via `./ic01` (`ic01_plugin.js`) or `mcp_stdio.js`, `ic01: true` and `frameLimit: 0` are active by default, `PrediLoom` requirement forms remain completely optional, Condition B exposes `38` tools and Condition C exposes `40` tools (differing only by `requirement_query` and `requirement_expand`), and `disclosureMode: "dynamic"` starts with `10` core tools and falls back cleanly to static `40`-tool registration whenever `ScopedLayers` is unavailable.
+refuse until `observation_goal` has been set. When loaded via `./ic01` (`ic01_plugin.js`) or `mcp_stdio.js`, `ic01: true` and `frameLimit: 0` are active by default, `PrediLoom` requirement forms remain completely optional, Condition B exposes `40` tools and Condition C exposes `42` tools (differing only by `requirement_query` and `requirement_expand`), and `disclosureMode: "dynamic"` starts with `11` core tools and falls back cleanly to static `42`-tool registration whenever `ScopedLayers` is unavailable.
+
+The ISI integrated candidate defaults to `isi02FeatureStorage: "zlib"` and
+`isi02LazyTriggerRasters: true`. It requires the matching integrated EvidenWeft
+runtime; the frozen CP03 runtime does not support the feature-cache parameter.
+These settings affect requested computations only: opening a video still does
+not run visual analysis or automatically attach images. Diagnostic callers can
+explicitly set `isi02FeatureStorage: "off"` or `isi02LazyTriggerRasters: false`.
 
 Install from this directory (or an `npm pack` `.tgz` bundle) with **Plugins** > **Add plugin**, or through `plugin_manager` `install_bundle`. Ensure `evidenweft_runtime` and `prediloom` are installed in the Python environment or reachable via `EVIDENWEFT_PATH` / `PREDILOOM_PATH` (or sibling checkouts). See `docs/DETAIL.md` and `../docs/ic01/AGENT_USER_GUIDE.md` for full behaviour and install/uninstall steps.
 

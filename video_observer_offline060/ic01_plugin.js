@@ -78,6 +78,10 @@ export function apply(ctx, config = {}) {
     stage18Measurement: config.stage18Measurement !== false,
     stage18Evolution: config.stage18Evolution !== false,
     compactToolDescriptions: config.compactToolDescriptions !== false,
+    // The integrated candidate uses the validated ISI-02 paths by default.
+    // Explicit overrides remain available for compatible diagnostics.
+    isi02FeatureStorage: 'zlib',
+    isi02LazyTriggerRasters: true,
     ...config,
     experimentCondition: condition,
     _ic01Registration: true,

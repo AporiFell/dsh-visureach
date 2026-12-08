@@ -166,9 +166,10 @@ assert.equal(attachments.length, attach0, 'Metadata catalog_search must attach 0
 
 // Deliver 1 catalogued original + 1 non-catalog sampled PTS (if any, else direct PTS)
 const cacheRoot = join(out, 'dyn-cache', 'observer-index-v5')
-const indexFolder = (await readdir(cacheRoot)).find(name => name.startsWith(videoSha + '-ic01-') && !name.endsWith('-checkpoint'))
+const indexFolder = (await readdir(cacheRoot)).find(name => name.startsWith('v2-ic01-') && !name.endsWith('-checkpoint'))
 assert.ok(indexFolder)
 const manifestOnDisk = JSON.parse(await readFile(join(cacheRoot, indexFolder, 'manifest.json'), 'utf8'))
+assert.equal(manifestOnDisk.video_sha256, videoSha)
 const offCatalog = manifestOnDisk.pool.find((r) => !r.in_catalog)
 const reqPts = offCatalog ? [catPtsMatches[0], offCatalog.pts] : [catPtsMatches[0]]
 const delivRes = await dynHost.call(agentA, 'delivery_request', {
@@ -461,7 +462,7 @@ applyIc01(staticHost.ctx, {
   amrJournal: false,
 })
 const staticAgent = staticHost.makeAgent('static-fallback')
-assert.equal(staticHost.visible(staticAgent).size, 40, 'Static fallback must register all 40 IC-01 tools upfront')
+assert.equal(staticHost.visible(staticAgent).size, 42, 'Static fallback must register all 42 IC-01 tools upfront')
 const reopened = await staticHost.call(staticAgent, 'video_open', { path: videoPath, analysis: 'full' })
 assert.equal(reopened.reused_index, true, 'Reopening same video with same params must reuse cache')
 const [conc1, conc2] = await Promise.all([
@@ -474,7 +475,7 @@ assert.deepEqual(conc1.summary.children.map((c) => c.id), conc2.summary.children
 // Independent dimension disable check (D1 disabled)
 const noD1Host = createScopedHost()
 applyIc01(noD1Host.ctx, {
-  cacheDir: join(out, 'nod1-cache'),
+  cacheDir: join(out, 'dyn-cache'),
   pythonPath,
   processLocks: false,
   disclosureMode: 'static',
@@ -482,6 +483,7 @@ applyIc01(noD1Host.ctx, {
 })
 const noD1Agent = noD1Host.makeAgent('no-d1')
 const openedNoD1 = await noD1Host.call(noD1Agent, 'video_open', { path: videoPath, analysis: 'full' })
+assert.equal(openedNoD1.reused_index, false, 'Different disabled dimensions must not reuse the original cache')
 assert.ok(!openedNoD1.nominations_by_dimension.includes('D1:'))
 
 // 4. Verify mcp_stdio.js JSON-RPC initialize + tools/list + requirement_query over stdin/stdout!
@@ -517,7 +519,9 @@ const mcpProc = spawnSync('node', [join(HERE, 'mcp_stdio.js'), mcpCfgPath, out],
 assert.equal(mcpProc.status, 0, mcpProc.stderr)
 const mcpResponses = mcpProc.stdout.trim().split('\n').map((l) => JSON.parse(l))
 assert.equal(mcpResponses[0].result.serverInfo.version, '0.7.0-ic01')
-assert.equal(mcpResponses[1].result.tools.length, 40)
+assert.equal(mcpResponses[1].result.tools.length, 42)
+assert.deepEqual(mcpResponses[1].result.tools.map(tool => tool.name).sort(),
+  [...staticHost.visible(staticAgent).keys()].sort(), 'MCP and static fallback must expose the same tools')
 const mcpReqData = JSON.parse(mcpResponses[2].result.content[0].text)
 assert.equal(mcpReqData.mode, 'progressive')
 assert.ok(mcpReqData.compatible.length >= 2)

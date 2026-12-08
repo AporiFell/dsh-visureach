@@ -297,7 +297,6 @@ function resolvePython(config) {
   if (config?.pythonPath) return config.pythonPath
   if (process.env.DSH_PYTHON) return process.env.DSH_PYTHON
   for (const candidate of [
-    'D:/codex/p1-transition/.venv/Scripts/python.exe',
     join(
       process.env.DSH_HOME ?? join(homedir(), '.dsh'),
       'dsh-runtimes',
@@ -485,8 +484,13 @@ async function indexVideo(config, videoPath, signal, analysisMode) {
   ) : null
   const runtimeKey = identity ? createHash('sha256').update(JSON.stringify([identity.runtime_key, fps, analysis, off, enabledRelations,
     config.experimentCondition === 'A' ? 'time' : 'evidence'])).digest('hex') : null
+  // Keep full source and runtime identities while avoiding Windows MAX_PATH
+  // failures in nested native, request and feature-cache staging directories.
+  // The complete identities are also checked against the manifest on load.
+  const compactKey = isIc01Full
+    ? createHash('sha256').update(JSON.stringify(['source-runtime-v2', digest, runtimeKey, demand])).digest('hex') : null
   const folder = isIc01Full
-    ? join(root, CACHE_VERSION, `${digest}-${demand ? "source" : "ic01"}-${runtimeKey}`)
+    ? join(root, CACHE_VERSION, `v2-${demand ? "source" : "ic01"}-${compactKey}`)
     : join(root, CACHE_VERSION, `${digest}-fps${fps}${limit > 0 ? `-cap${limit}` : ''}${analysis ? '-analysis' : ''}${off.length ? '-off' + off.join('') : ''}`)
   const manifestPath = join(folder, 'manifest.json')
   const load = async () => {
