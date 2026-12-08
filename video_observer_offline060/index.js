@@ -297,7 +297,6 @@ function resolvePython(config) {
   if (config?.pythonPath) return config.pythonPath
   if (process.env.DSH_PYTHON) return process.env.DSH_PYTHON
   for (const candidate of [
-    'D:/codex/p1-transition/.venv/Scripts/python.exe',
     join(
       process.env.DSH_HOME ?? join(homedir(), '.dsh'),
       'dsh-runtimes',
