@@ -166,9 +166,10 @@ assert.equal(attachments.length, attach0, 'Metadata catalog_search must attach 0
 
 // Deliver 1 catalogued original + 1 non-catalog sampled PTS (if any, else direct PTS)
 const cacheRoot = join(out, 'dyn-cache', 'observer-index-v5')
-const indexFolder = (await readdir(cacheRoot)).find(name => name.startsWith(videoSha + '-ic01-') && !name.endsWith('-checkpoint'))
+const indexFolder = (await readdir(cacheRoot)).find(name => name.startsWith('v2-ic01-') && !name.endsWith('-checkpoint'))
 assert.ok(indexFolder)
 const manifestOnDisk = JSON.parse(await readFile(join(cacheRoot, indexFolder, 'manifest.json'), 'utf8'))
+assert.equal(manifestOnDisk.video_sha256, videoSha)
 const offCatalog = manifestOnDisk.pool.find((r) => !r.in_catalog)
 const reqPts = offCatalog ? [catPtsMatches[0], offCatalog.pts] : [catPtsMatches[0]]
 const delivRes = await dynHost.call(agentA, 'delivery_request', {
