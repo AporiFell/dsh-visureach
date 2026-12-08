@@ -474,7 +474,7 @@ assert.deepEqual(conc1.summary.children.map((c) => c.id), conc2.summary.children
 // Independent dimension disable check (D1 disabled)
 const noD1Host = createScopedHost()
 applyIc01(noD1Host.ctx, {
-  cacheDir: join(out, 'nod1-cache'),
+  cacheDir: join(out, 'dyn-cache'),
   pythonPath,
   processLocks: false,
   disclosureMode: 'static',
@@ -482,6 +482,7 @@ applyIc01(noD1Host.ctx, {
 })
 const noD1Agent = noD1Host.makeAgent('no-d1')
 const openedNoD1 = await noD1Host.call(noD1Agent, 'video_open', { path: videoPath, analysis: 'full' })
+assert.equal(openedNoD1.reused_index, false, 'Different disabled dimensions must not reuse the original cache')
 assert.ok(!openedNoD1.nominations_by_dimension.includes('D1:'))
 
 // 4. Verify mcp_stdio.js JSON-RPC initialize + tools/list + requirement_query over stdin/stdout!
