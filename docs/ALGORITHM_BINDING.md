@@ -68,3 +68,17 @@ EvidenWeft 源帧密度、实际原图及选择研究固定在提交 `5574ccdae6
 独立分支 `research/cloud-cr08` 仅在 IC-01 入口默认执行源绑定。
 显式调用 `video_open({path, analysis:"full"})` 运行完整参考流程。
 CR-08 冻结、依赖及工程验收见 [docs/cr08](cr08/)。
+
+## ISI-01/02 集成候选
+
+该候选在独立集成分支上使用完整合同原型（包含 ISI-01 的触发器投影与
+ISI-02 的按需分析 PNG），绑定 EvidenWeft 集成提交
+`323df669bb806984e18c25b3a75756504d646491`（从 `99541c4699c34150ff4d02961aa16874b44f88a3` 继承共享全局窗特征）
+及未修改的 PrediLoom `9e212088c930bce2e02d24ef74dbc337ab0a0726`。
+IC-01 入口默认启用 `isi02FeatureStorage: "zlib"` 与
+`isi02LazyTriggerRasters: true`；显式关闭开关仅用于兼容诊断。此候选需要配套的
+EvidenWeft `0.7.0rc3`，不能用 CP03 的 `0.7.0rc2` 代替。
+
+运行时以实际 Python 安装内容、VisuReach 桥接与算法内容、解码器及依赖版本生成缓存
+身份；部署与实验须使用候选版本锁中的具体安装包哈希和配置，不能隐式依赖其他源码目录。
+`video_open` 仍仅绑定真实源时钟，不自动计算视觉测量或交付图片。

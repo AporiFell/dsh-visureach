@@ -461,7 +461,7 @@ applyIc01(staticHost.ctx, {
   amrJournal: false,
 })
 const staticAgent = staticHost.makeAgent('static-fallback')
-assert.equal(staticHost.visible(staticAgent).size, 40, 'Static fallback must register all 40 IC-01 tools upfront')
+assert.equal(staticHost.visible(staticAgent).size, 42, 'Static fallback must register all 42 IC-01 tools upfront')
 const reopened = await staticHost.call(staticAgent, 'video_open', { path: videoPath, analysis: 'full' })
 assert.equal(reopened.reused_index, true, 'Reopening same video with same params must reuse cache')
 const [conc1, conc2] = await Promise.all([
@@ -517,7 +517,9 @@ const mcpProc = spawnSync('node', [join(HERE, 'mcp_stdio.js'), mcpCfgPath, out],
 assert.equal(mcpProc.status, 0, mcpProc.stderr)
 const mcpResponses = mcpProc.stdout.trim().split('\n').map((l) => JSON.parse(l))
 assert.equal(mcpResponses[0].result.serverInfo.version, '0.7.0-ic01')
-assert.equal(mcpResponses[1].result.tools.length, 40)
+assert.equal(mcpResponses[1].result.tools.length, 42)
+assert.deepEqual(mcpResponses[1].result.tools.map(tool => tool.name).sort(),
+  [...staticHost.visible(staticAgent).keys()].sort(), 'MCP and static fallback must expose the same tools')
 const mcpReqData = JSON.parse(mcpResponses[2].result.content[0].text)
 assert.equal(mcpReqData.mode, 'progressive')
 assert.ok(mcpReqData.compatible.length >= 2)
