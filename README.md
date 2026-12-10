@@ -1,5 +1,7 @@
 # VisuReach
 
+<img align="right" src="assets/brand/logo.svg" width="104" alt="VisuReach logo" />
+
 **Let AI agents decide what to look at, where to look next, and when to revisit visual evidence.**
 
 [![Stable v0.6.0](https://img.shields.io/badge/stable-v0.6.0-2b7a4b)](https://github.com/AporiFell/dsh-visureach/releases/tag/v0.6.0)
@@ -127,3 +129,5 @@ Report installation problems or reproducible evidence failures in [Issues](https
 [Apache License 2.0](LICENSE). When citing results, identify the exact product version and frozen benchmark report, not merely the default branch.
 
 [VisuReach](https://github.com/AporiFell/dsh-visureach) · [EvidenWeft](https://github.com/AporiFell/EvidenWeft) · [PrediLoom](https://github.com/AporiFell/PrediLoom) · [Research archive](https://github.com/AporiFell/EvidenWeft-Archive)
+
+[Integrated release status](RELEASE_READINESS.md) · [Brand assets](assets/brand/)
