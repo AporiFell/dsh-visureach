@@ -1,10 +1,18 @@
 # VisuReach for DeepSeek Harness
 
-[![Stable 0.6.0](https://img.shields.io/badge/stable-v0.6.0-2b7a4b)](https://github.com/duahciM/dsh-visureach/releases/tag/v0.6.0)
-[![Research Stage 8](https://img.shields.io/badge/research-stage%208-5865F2)](https://github.com/duahciM/dsh-visureach/releases/tag/modules-stage8)
+[![Stable 0.6.0](https://img.shields.io/badge/stable-v0.6.0-2b7a4b)](https://github.com/AporiFell/dsh-visureach/releases/tag/v0.6.0)
+[![Research Stage 8](https://img.shields.io/badge/research-stage%208-5865F2)](https://github.com/AporiFell/dsh-visureach/releases/tag/modules-stage8)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-VisuReach 是 DeepSeek Harness（DSH）的离线视频观察插件。它让图像模型先定位值得关注的片段，再按需读取原图、比较局部证据并核验观察结论。适合查找短事件、比较前后状态和记录可复查的视觉依据。主分支存放 **0.6.0** 稳定插件。阶段八源码和 AMR 研究配置见预发布与 [Archive 的 DSH 插件专区](https://github.com/duahciM/EvidenWeft-Archive/tree/main/dsh-plugin)。
+VisuReach 是 DeepSeek Harness（DSH）的离线视频观察插件。它让图像模型先定位值得关注的片段，再按需读取原图、比较局部证据并核验观察结论。适合查找短事件、比较前后状态和记录可复查的视觉依据。主分支存放 **0.6.0** 稳定插件。阶段八源码和 AMR 研究配置见预发布与 [Archive 的 DSH 插件专区](https://github.com/AporiFell/EvidenWeft-Archive/tree/main/dsh-plugin)。
+
+## Overview / 项目概览
+
+VisuReach is an offline video observation toolkit for AI agents. Rather than supplying a fixed set of frames, it exposes a searchable evidence catalog, on-demand native-frame retrieval, local resampling and traceable observations. Agents can choose what to inspect and revisit unresolved evidence. The stable DSH plugin and standalone MCP entry point are documented below.
+
+**Stable vs. research:** this default branch contains v0.6.0. The newer CP04 integrated research system combines VisuReach, [EvidenWeft](https://github.com/AporiFell/EvidenWeft) and [PrediLoom](https://github.com/AporiFell/PrediLoom); it is not the stable release described below.
+
+**Research evidence:** [BM02 Preview 02](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md) covers 63 formal observations across seven frozen tasks, four video sources and three complete products. CP04 achieved full recorded fact coverage and the semantic CZ condition in 21/21 runs; 19/21 also had zero observed tool errors. These are preview results on the frozen tasks, not general accuracy or overall superiority. Real-footage coverage is limited to one short clip. See the full protocol, limitations, and [Pareto diagnostics](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/PARETO_DIAGNOSTICS.json).
 
 ## 核心能力
 
@@ -12,10 +20,6 @@ VisuReach 是 DeepSeek Harness（DSH）的离线视频观察插件。它让图�
 - 通过真实源 PTS 读取原尺寸帧，也可指定片段重采样。目录和波形帮助定位，原视频访问可独立进行。
 - 关联原图、裁切父链、局部比较、对象候选、状态链和观察修订。几何结果及身份假设分别保留证据范围。
 - 可选接入 OCR、ASR 和语义检索。文字、计算和原图分别标注来源。AMR 局部细化在独立研究配置中使用。
-
-## 项目截图
-
-<!-- 在这里添加 DSH 界面、视频时间轴或原图证据查看截图。 -->
 
 ## 快速开始
 
@@ -28,7 +32,7 @@ ffmpeg -version
 ffprobe -version
 ~~~
 
-1. 从 [v0.6.0 Release](https://github.com/duahciM/dsh-visureach/releases/tag/v0.6.0) 下载 `local-dsh-video-observer-0.6.0.tgz` 并解压到新目录。压缩包里的 `package/` 即插件根目录。
+1. 从 [v0.6.0 Release](https://github.com/AporiFell/dsh-visureach/releases/tag/v0.6.0) 下载 `local-dsh-video-observer-0.6.0.tgz` 并解压到新目录。压缩包里的 `package/` 即插件根目录。
 2. 在 DSH 的 **Plugins → Add plugin** 中选该目录，或用宿主的 `plugin_manager` 执行 `install_bundle`。手动配置时使用插件目录的 `index.js` 和 [Cordis 配置模板](video_observer_offline060/cordis.patch.yml)。
 3. 若运行时没有自动找到依赖，在插件配置中填写 `pythonPath` 和 `ffmpegPath`，然后重新加载插件。
 
@@ -98,6 +102,6 @@ Node.js 负责工具接口、会话和证据收据，Python 与 FFmpeg 负责索
 
 ## 测试、引用与参考
 
-安装、原图交付、历史回归及研究复跑的检查方法见 [Archive 测试与复现](https://github.com/duahciM/EvidenWeft-Archive#测试与复现)。引用插件时注明所用 [Release](https://github.com/duahciM/dsh-visureach/releases) 及其证据归档，源码采用 [Apache 2.0](LICENSE)。
+安装、原图交付、历史回归及研究复跑的检查方法见 [Archive 测试与复现](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/WORKFLOW.md)。引用插件时注明所用 [Release](https://github.com/AporiFell/dsh-visureach/releases) 及其证据归档，源码采用 [Apache 2.0](LICENSE)。
 
-[架构和证据契约](video_observer_offline060/docs/DETAIL.md) · [算法仓库](https://github.com/duahciM/EvidenWeft) · [实验档案](https://github.com/duahciM/EvidenWeft-Archive)
+[架构和证据契约](video_observer_offline060/docs/DETAIL.md) · [算法仓库](https://github.com/AporiFell/EvidenWeft) · [实验档案](https://github.com/AporiFell/EvidenWeft-Archive)
