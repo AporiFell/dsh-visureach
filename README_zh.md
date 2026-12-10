@@ -1,26 +1,58 @@
-# VisuReach for DeepSeek Harness
+# VisuReach
 
-[![Stable 0.6.0](https://img.shields.io/badge/stable-v0.6.0-2b7a4b)](https://github.com/AporiFell/dsh-visureach/releases/tag/v0.6.0)
-[![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+<img align="right" src="assets/brand/logo.svg" width="104" alt="VisuReach 标识" />
 
-VisuReach 是 DeepSeek Harness（DSH）的离线视频观察插件。它让图像模型先定位值得关注的片段，再按需读取原图、比较局部证据并核验观察结论。适合查找短事件、比较前后状态和记录可复查的视觉依据。主分支存放 **0.6.0** 稳定插件。研究配置与历史版本见 [Releases](https://github.com/AporiFell/dsh-visureach/releases) 与 [Archive](https://github.com/AporiFell/EvidenWeft-Archive)。
+**让 AI Agent 自主决定看什么、接下来去哪里看，以及何时回查视觉证据。**
 
-[English](README.md) · [BM02 完整基准](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md) · [实验档案](https://github.com/AporiFell/EvidenWeft-Archive)
+[![稳定版 v0.6.0](https://img.shields.io/badge/stable-v0.6.0-2b7a4b)](https://github.com/AporiFell/dsh-visureach/releases/tag/v0.6.0)
+[![许可证](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![MCP](https://img.shields.io/badge/interface-MCP-5865F2)](#独立-mcp)
 
-## 研究进展
+[English](README.md) · [快速开始](#快速开始) · [基准评测](#基准评测) · [架构与目录](#架构与目录) · [版本发布](https://github.com/AporiFell/dsh-visureach/releases)
 
-CP04 集成研究系统（非 v0.6.0 稳定版）在 BM02 Preview 02 的 21 次正式运行中均达到完整冻结事实覆盖与语义 CZ 条件，19 次无观测工具错误。该预览共 63 次正式观察、7 项任务、4 个视频来源（仅一段真实短片）、3 个产品；不代表通用准确率或全面领先。详见[报告](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md)。
+VisuReach 是面向 AI Agent 的离线视频观察工具，提供 DeepSeek Harness（DSH）插件与独立 MCP 服务。不同于向模型直接提交固定采样的图像序列，它允许 Agent 检索证据目录、读取原始帧、比较局部细节，并回查存在疑问的时间区间。
 
-## 核心能力
+## 工作原理
 
-- 从任意本地视频建立证据目录，保留 D1–D6 的独立提名、图 1／图 2、变化线索与未观察区间。
-- 通过真实源 PTS 读取原尺寸帧，也可指定片段重采样。目录和波形帮助定位，原视频访问可独立进行。
-- 关联原图、裁切父链、局部比较、对象候选、状态链和观察修订。几何结果及身份假设分别保留证据范围。
-- 可选接入 OCR、ASR 和语义检索。文字、计算和原图分别标注来源。AMR 局部细化在独立研究配置中使用。
+```mermaid
+flowchart LR
+    V[本地视频] --> I[证据目录]
+    I --> A[Agent 选择区域或时间区间]
+    A --> F[回源读取原图或重采样]
+    F --> E[比较并记录证据]
+    E --> Q{是否需要更多证据?}
+    Q -->|是| A
+    Q -->|否| R[有证据支持的观察结论]
+```
+
+这是概念流程图，并非实际界面截图或录制的演示。
+
+- **先检索再观察：** 建立证据目录，保留 D1–D6 独立提名、图 1／图 2、时序线索和未观察区间。
+- **按需回源：** 通过真实源 PTS 读取原尺寸帧，比较裁切区域，或针对片段请求重采样。
+- **证据可追溯：** 区分原图、派生图、测量和文字来源，保留裁切父链、对象候选、状态链和观察修订；几何结果与身份假设分别记录证据范围。
+- **按需扩展：** 可选 OCR、ASR 和语义检索；独立研究配置提供 AMR 自适应局部细化。
+
+## 基准评测
+
+**BM02 Preview 02** 对 3 个完整观察产品进行评测，覆盖 7 项冻结任务、4 个视频来源和 63 次正式观察。
+
+| 系统 | 平均受证据支持的事实覆盖率 | 语义 CZ | CZ 且无观测工具错误 |
+| --- | ---: | ---: | ---: |
+| VisuReach CP04 | 100.0% | 21/21 | 19/21 |
+| Storyboard | 98.8% | 20/21 | 13/21 |
+| Watch-skill | 82.1% | 11/21 | 11/21 |
+
+![BM02 产品帕累托前沿](https://raw.githubusercontent.com/AporiFell/EvidenWeft-Archive/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/pareto_product.svg)
+
+每个产品各运行 21 次。CZ 指冻结事实完整覆盖、无计入的语义错误及未解决断言；无工具错误为独立附加条件。本基准评测的是完整研究系统，而非单独算法。CP04 **并非** v0.6.0 稳定版。当前仅有一段真实短视频，预览完成了计划中 63/117 次运行，不能据此宣称通用准确率或全面领先。
+
+[完整基准报告、方法、局限性与复现](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md) · [机器可读诊断数据](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/PARETO_DIAGNOSTICS.json)
 
 ## 快速开始
 
-准备 DSH 和图像输入能力的模型路线。建议使用 Node.js 24（包含 `node:sqlite`）或已验证的 Electron 宿主、Python 3.12，以及同一发行包中的 FFmpeg 和 FFprobe。
+默认分支包含 **v0.6.0 稳定版**；CP04 和后续集成研究独立于下列安装路径。
+
+准备 DSH 和图像输入能力的模型路线（或 MCP 客户端）。建议使用 Node.js 24（包含 `node:sqlite`）或已验证的 Electron 宿主、Python 3.12，以及同一发行包中的 FFmpeg 和 FFprobe。
 
 ~~~powershell
 python -m venv .venv
@@ -75,7 +107,18 @@ node video_observer_offline060/mcp_stdio.js config.json D:/videos
 }
 ~~~
 
+本地索引不意味着外部模型提供方不会接收图像；证据交付取决于所选择的模型路线。
+
 ## 架构与目录
+
+| 仓库 | 职责 |
+| --- | --- |
+| **VisuReach** | 可安装插件、MCP 工具、观察会话和证据交付 |
+| [EvidenWeft](https://github.com/AporiFell/EvidenWeft) | 视觉证据提名、目录构建及可回源比较 |
+| [PrediLoom](https://github.com/AporiFell/PrediLoom) | 有限预算谓词查询与候选目标识别研究 |
+| [EvidenWeft-Archive](https://github.com/AporiFell/EvidenWeft-Archive) | 冻结实验、评测协议、复现工具和历史结果 |
+
+CP04 集成研究系统使用三个软件仓库的固定版本；稳定插件使用自身随附的运行时。详见[架构与证据契约](video_observer_offline060/docs/DETAIL.md)。
 
 ~~~mermaid
 flowchart LR
@@ -97,8 +140,21 @@ Node.js 负责工具接口、会话和证据收据，Python 与 FFmpeg 负责索
 | [video_observer_offline060/](video_observer_offline060/) | 稳定离线插件源码、配置模板和指南 |
 | [python/](video_observer_offline060/python/) · [vendor/](video_observer_offline060/vendor/) | 视频索引、解码和随插件交付的算法 |
 
+## 项目状态与开发
+
+- 稳定版源码：[video_observer_offline060/](video_observer_offline060/)。
+- 集成研究：参见 [BM02 版本锁](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md) 与 [集成发布状态](RELEASE_READINESS.md)，研究快照不等同于正式发布。
+- 当前重点：工程可靠性、高效证据获取及可复现的跨模型评测。
+- 历史实验与失败：[归档索引](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/INDEX.md)。
+
+请通过 [Issues](https://github.com/AporiFell/dsh-visureach/issues) 报告安装或可复现的证据问题，注明版本、宿主、平台和脱敏复现步骤，不要公开私有视频帧或凭据。
+
 ## 测试、引用与参考
 
 安装、原图交付、历史回归及研究复跑的检查方法见 [Archive 测试与复现](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/WORKFLOW.md)。引用插件时注明所用 [Release](https://github.com/AporiFell/dsh-visureach/releases) 及其证据归档，源码采用 [Apache 2.0](LICENSE)。
 
 [架构和证据契约](video_observer_offline060/docs/DETAIL.md) · [算法仓库](https://github.com/AporiFell/EvidenWeft) · [实验档案](https://github.com/AporiFell/EvidenWeft-Archive)
+
+[VisuReach](https://github.com/AporiFell/dsh-visureach) · [EvidenWeft](https://github.com/AporiFell/EvidenWeft) · [PrediLoom](https://github.com/AporiFell/PrediLoom) · [实验归档](https://github.com/AporiFell/EvidenWeft-Archive)
+
+[集成发布状态](RELEASE_READINESS.md) · [品牌素材](assets/brand/)
