@@ -36,11 +36,13 @@ This is a conceptual workflow, not a screenshot or recorded demonstration.
 
 **BM02 Preview 02** evaluates three complete observation products on seven frozen tasks, with four video sources and 63 formal observations.
 
+**Comparison baselines.** [dsh-video-storyboard](https://github.com/SAOS-3624/dsh-video-storyboard) (P1, v0.8.3) is a native DSH plugin for scene-aware storyboard compression and targeted zoom; [watch-skill](https://github.com/oxbshw/watch-skill) (P2, v1.4.3) provides persistent video indexing, evidence retrieval and reinspection via MCP. Both support autonomous tool selection and follow-up observation, offer complementary approaches, and continue the frozen BM01 comparisons. P1 uses its default configuration; P2 uses the native MCP engine with 16 of 39 tools exposed under the recorded-video-only isolation policy, not the complete DeepWatch workspace. [Comparison products, selection rationale and fairness boundaries](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/BASELINES.md).
+
 | System | Mean supported fact coverage | Semantic CZ | CZ + zero observed tool errors | Proxy cost (CNY) |
 | --- | ---: | ---: | ---: | ---: |
 | VisuReach CP04 | 100.0% | 21/21 | 19/21 | ¥8.5630 |
-| Storyboard | 98.8% | 20/21 | 13/21 | ¥8.4690 |
-| Watch-skill | 82.1% | 11/21 | 11/21 | ¥5.8563 |
+| [Storyboard](https://github.com/SAOS-3624/dsh-video-storyboard) | 98.8% | 20/21 | 13/21 | ¥8.4690 |
+| [Watch-skill](https://github.com/oxbshw/watch-skill) | 82.1% | 11/21 | 11/21 | ¥5.8563 |
 
 ![BM02 product Pareto frontiers](https://raw.githubusercontent.com/AporiFell/EvidenWeft-Archive/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/pareto_product.svg)
 
