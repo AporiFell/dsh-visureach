@@ -36,11 +36,11 @@ This is a conceptual workflow, not a screenshot or recorded demonstration.
 
 **BM02 Preview 02** evaluates three complete observation products on seven frozen tasks, with four video sources and 63 formal observations.
 
-| System | Mean supported fact coverage | Semantic CZ | CZ + zero observed tool errors | Recorded total tokens |
+| System | Mean supported fact coverage | Semantic CZ | CZ + zero observed tool errors | Proxy cost (CNY) |
 | --- | ---: | ---: | ---: | ---: |
-| VisuReach CP04 | 100.0% | 21/21 | 19/21 | 12,408,444 |
-| Storyboard | 98.8% | 20/21 | 13/21 | 8,308,918 |
-| Watch-skill | 82.1% | 11/21 | 11/21 | 10,807,080 |
+| VisuReach CP04 | 100.0% | 21/21 | 19/21 | ¥8.5630 |
+| Storyboard | 98.8% | 20/21 | 13/21 | ¥8.4690 |
+| Watch-skill | 82.1% | 11/21 | 11/21 | ¥5.8563 |
 
 ![BM02 product Pareto frontiers](https://raw.githubusercontent.com/AporiFell/EvidenWeft-Archive/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/pareto_product.svg)
 
@@ -48,7 +48,7 @@ Each product has 21 runs. CZ is the full recorded fact-coverage condition withou
 
 [Full benchmark, methodology, limitations and reproduction](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md) · [Machine-readable diagnostics](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/PARETO_DIAGNOSTICS.json)
 
-**Token accounting:** totals are cumulative SDK-reported usage over 21 runs per product, including cache reads and repeated context, not actual billing. [Token breakdown and independently recomputed token-based fronts](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/TOKEN_USAGE.md). The existing figure retains its monetary-proxy cost axis. Tokenizer and cache accounting may differ across models.
+**Cost interpretation:** The primary economic metric is estimated proxy cost (CNY), calculated from recorded token classes using the same frozen unit prices and exchange rate for all runs. [DeepSeek uses peak/off-peak API pricing](https://api-docs.deepseek.com/quick_start/pricing/); actual charges may vary by billing period, pricing policy and account route. These amounts are relative reference values only, not verified bills or current price quotes. [Supplementary token breakdown and token-based fronts](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/TOKEN_USAGE.md).
 
 **Timing and reproducibility:** Non-tool elapsed times (including model wait and total wall time) are reference-only due to network fluctuations and other provider/host effects. Tool time is measured separately but depends on workload and hardware. Performance and Pareto fronts describe relative results under the recorded conditions; neither absolute values nor relative ordering are guaranteed to transfer. Model-side and hardware-side reproducibility are not guaranteed; algorithm/tool replay is supported only within documented controlled cases. [Full reproducibility policy](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/REPRODUCIBILITY.md).
 
