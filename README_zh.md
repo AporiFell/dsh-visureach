@@ -36,17 +36,19 @@ flowchart LR
 
 **BM02 Preview 02** 对 3 个完整观察产品进行评测，覆盖 7 项冻结任务、4 个视频来源和 63 次正式观察。
 
-| 系统 | 平均受证据支持的事实覆盖率 | 语义 CZ | CZ 且无观测工具错误 |
-| --- | ---: | ---: | ---: |
-| VisuReach CP04 | 100.0% | 21/21 | 19/21 |
-| Storyboard | 98.8% | 20/21 | 13/21 |
-| Watch-skill | 82.1% | 11/21 | 11/21 |
+| 系统 | 平均受证据支持的事实覆盖率 | 语义 CZ | CZ 且无观测工具错误 | 总 Token 用量 |
+| --- | ---: | ---: | ---: | ---: |
+| VisuReach CP04 | 100.0% | 21/21 | 19/21 | 12,408,444 |
+| Storyboard | 98.8% | 20/21 | 13/21 | 8,308,918 |
+| Watch-skill | 82.1% | 11/21 | 11/21 | 10,807,080 |
 
 ![BM02 产品帕累托前沿](https://raw.githubusercontent.com/AporiFell/EvidenWeft-Archive/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/pareto_product.svg)
 
 每个产品各运行 21 次。CZ 指冻结事实完整覆盖、无计入的语义错误及未解决断言；无工具错误为独立附加条件。本基准评测的是完整研究系统，而非单独算法。CP04 **并非** v0.6.0 稳定版。当前仅有一段真实短视频，预览完成了计划中 63/117 次运行，不能据此宣称通用准确率或全面领先。
 
 [完整基准报告、方法、局限性与复现](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md) · [机器可读诊断数据](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/PARETO_DIAGNOSTICS.json)
+
+**Token 口径：** 以上为每个产品 21 场的 SDK 全会话累计用量，包含缓存读取及重复上下文，非实际账单。[分项用量与独立 Token 帕累托前沿](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/TOKEN_USAGE.md)；下方或上方原图仍为人民币代理成本口径，不能直接等同于 Token 前沿。不同模型的 tokenizer 和缓存计量不一定可比。
 
 **耗时与复现边界：** 除工具耗时外的耗时（含模型等待与端到端总耗时）受网络波动及服务端、宿主等因素影响，仅供参考。工具耗时单独计量，但仍受负载和硬件影响。性能与帕累托前沿仅代表记录条件下的相对表现，不保证绝对指标或相对排序跨环境成立。不保证模型侧与硬件侧复现；算法和工具仅在已记录的受控范围内支持复跑验证。[完整复现与解读说明](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/REPRODUCIBILITY.md#中文)。
 
