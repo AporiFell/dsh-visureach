@@ -36,11 +36,11 @@ flowchart LR
 
 **BM02 Preview 02** 对 3 个完整观察产品进行评测，覆盖 7 项冻结任务、4 个视频来源和 63 次正式观察。
 
-| 系统 | 平均受证据支持的事实覆盖率 | 语义 CZ | CZ 且无观测工具错误 | 总 Token 用量 |
+| 系统 | 平均受证据支持的事实覆盖率 | 语义 CZ | CZ 且无观测工具错误 | 代理费用（CNY） |
 | --- | ---: | ---: | ---: | ---: |
-| VisuReach CP04 | 100.0% | 21/21 | 19/21 | 12,408,444 |
-| Storyboard | 98.8% | 20/21 | 13/21 | 8,308,918 |
-| Watch-skill | 82.1% | 11/21 | 11/21 | 10,807,080 |
+| VisuReach CP04 | 100.0% | 21/21 | 19/21 | ¥8.5630 |
+| Storyboard | 98.8% | 20/21 | 13/21 | ¥8.4690 |
+| Watch-skill | 82.1% | 11/21 | 11/21 | ¥5.8563 |
 
 ![BM02 产品帕累托前沿](https://raw.githubusercontent.com/AporiFell/EvidenWeft-Archive/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/pareto_product.svg)
 
@@ -48,7 +48,7 @@ flowchart LR
 
 [完整基准报告、方法、局限性与复现](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md) · [机器可读诊断数据](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/PARETO_DIAGNOSTICS.json)
 
-**Token 口径：** 以上为每个产品 21 场的 SDK 全会话累计用量，包含缓存读取及重复上下文，非实际账单。[分项用量与独立 Token 帕累托前沿](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/TOKEN_USAGE.md)；下方或上方原图仍为人民币代理成本口径，不能直接等同于 Token 前沿。不同模型的 tokenizer 和缓存计量不一定可比。
+**费用说明：** 以人民币代理费用为主要经济指标，所有场次按记录的各类 Token、统一冻结单价及汇率计算。[DeepSeek API 采用峰谷定价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)，实际费用可能随计费时段、价格政策及账户路线而变化。因此该金额仅供相对成本比较参考，并非实际账单或现行报价。[补充 Token 分项及独立前沿](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/TOKEN_USAGE.md)。
 
 **耗时与复现边界：** 除工具耗时外的耗时（含模型等待与端到端总耗时）受网络波动及服务端、宿主等因素影响，仅供参考。工具耗时单独计量，但仍受负载和硬件影响。性能与帕累托前沿仅代表记录条件下的相对表现，不保证绝对指标或相对排序跨环境成立。不保证模型侧与硬件侧复现；算法和工具仅在已记录的受控范围内支持复跑验证。[完整复现与解读说明](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/REPRODUCIBILITY.md#中文)。
 
