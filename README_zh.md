@@ -36,11 +36,13 @@ flowchart LR
 
 **BM02 Preview 02** 对 3 个完整观察产品进行评测，覆盖 7 项冻结任务、4 个视频来源和 63 次正式观察。
 
+**对照产品与选择依据。** [dsh-video-storyboard](https://github.com/SAOS-3624/dsh-video-storyboard)（P1，v0.8.3）是采用镜头感知分镜压缩及局部放大的 DSH 原生插件；[watch-skill](https://github.com/oxbshw/watch-skill)（P2，v1.4.3）通过 MCP 提供持久化视频索引、证据检索与回查。两者均支持 Agent 自主选择工具和继续观察，技术路线互补，且延续 BM01 的冻结对照。P1 使用默认配置；P2 使用原生 MCP 引擎，在录像观察隔离规则下开放 39 个工具中的 16 个，并非完整 DeepWatch 工作区。[对照产品、选择依据与公平性边界](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/BASELINES.md#中文)。
+
 | 系统 | 平均受证据支持的事实覆盖率 | 语义 CZ | CZ 且无观测工具错误 | 代理费用（CNY） |
 | --- | ---: | ---: | ---: | ---: |
 | VisuReach CP04 | 100.0% | 21/21 | 19/21 | ¥8.5630 |
-| Storyboard | 98.8% | 20/21 | 13/21 | ¥8.4690 |
-| Watch-skill | 82.1% | 11/21 | 11/21 | ¥5.8563 |
+| [Storyboard](https://github.com/SAOS-3624/dsh-video-storyboard) | 98.8% | 20/21 | 13/21 | ¥8.4690 |
+| [Watch-skill](https://github.com/oxbshw/watch-skill) | 82.1% | 11/21 | 11/21 | ¥5.8563 |
 
 ![BM02 产品帕累托前沿](https://raw.githubusercontent.com/AporiFell/EvidenWeft-Archive/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/pareto_product.svg)
 
