@@ -762,10 +762,11 @@ async function nativeFrame(binding, config, row, signal) {
   return target
 }
 
-async function nativeBatch(binding, config, rows, signal) {
+async function nativeBatch(binding, config, rows, signal, onlyCold = false) {
   const folder = binding.manifest.native_cache_dir ?? join(dirname(binding.manifest.catalog_path), 'native')
   const targets = rows.map(({ source_frame }) => join(folder, `frame_${source_frame}.png`))
   const missing = [...new Set(rows.filter((_, i) => !existsSync(targets[i])).map((r) => r.source_frame))].sort((a, b) => a - b)
+  if (onlyCold && missing.length !== targets.length) return null
   if (!missing.length) return targets
   if (missing.length === 1 || config.batchSourceDecode === false) {
     return Promise.all(rows.map((row) => nativeFrame(binding, config, row, signal)))
@@ -1938,9 +1939,21 @@ export function apply(ctx, config = {}) {
       const images = []
       const lines = []
       const delivered = []
-      for (const row of wanted) {
+      let decodedBatch = null
+      if (wanted.length > 1 && ptsList.length === 0 && binding.manifest.duration_seconds <= 30
+          && config.batchSourceDecode !== false) {
+        // A cold, exact-ID delivery can decode once while preserving the requested order.
+        // Keep the existing per-frame path for mixed cache state and for decode failures.
+        try {
+          decodedBatch = await nativeBatch(binding, config, wanted, exec.signal, true)
+        } catch {
+          exec.signal?.throwIfAborted()
+          await assertSource(binding)
+        }
+      }
+      for (const [i, row] of wanted.entries()) {
         const catalogRow = catalogRows.get(row.frame_id)
-        const file = await nativeFrame(binding, config, row, exec.signal)
+        const file = decodedBatch?.[i] ?? await nativeFrame(binding, config, row, exec.signal)
         const buffer = await readFile(file)
         const ref = await attachPng(ctx, buffer, `frame_${row.source_frame}.png`)
         const { width, height } = binding.manifest.probe
