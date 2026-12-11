@@ -48,6 +48,8 @@ Each product has 21 runs. CZ is the full recorded fact-coverage condition withou
 
 [Full benchmark, methodology, limitations and reproduction](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/BENCHMARK.md) · [Machine-readable diagnostics](https://github.com/AporiFell/EvidenWeft-Archive/blob/e78cdabf09af45101ff4cc1f4b5b4337db8edf12/bm02/benchmark/PARETO_DIAGNOSTICS.json)
 
+**Timing and reproducibility:** Non-tool elapsed times (including model wait and total wall time) are reference-only due to network fluctuations and other provider/host effects. Tool time is measured separately but depends on workload and hardware. Performance and Pareto fronts describe relative results under the recorded conditions; neither absolute values nor relative ordering are guaranteed to transfer. Model-side and hardware-side reproducibility are not guaranteed; algorithm/tool replay is supported only within documented controlled cases. [Full reproducibility policy](https://github.com/AporiFell/EvidenWeft-Archive/blob/main/REPRODUCIBILITY.md).
+
 <a id="快速开始"></a>
 
 ## Quick start
